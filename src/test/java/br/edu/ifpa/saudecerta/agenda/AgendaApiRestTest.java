@@ -64,16 +64,16 @@ class AgendaApiRestTest {
     @MockBean
     private CadastroApi cadastro;
 
-    @BeforeEach
-    void limparEPrepararCadastros() {
-        jdbc.update("DELETE FROM age_consulta");
-        when(cadastro.buscarPaciente(1L)).thenReturn(Optional.of(new PacienteResumo(1L, "Paciente", true)));
-        when(cadastro.buscarPaciente(2L)).thenReturn(Optional.of(new PacienteResumo(2L, "Inativo", false)));
-        when(cadastro.buscarProfissional(10L))
-                .thenReturn(Optional.of(new ProfissionalResumo(10L, "Profissional", 1L, true)));
-        when(cadastro.buscarProfissional(11L))
-                .thenReturn(Optional.of(new ProfissionalResumo(11L, "Inativo", 1L, false)));
-    }
+   @BeforeEach
+void limparEPrepararCadastros() {
+    jdbc.update("DELETE FROM age_consulta");
+    when(cadastro.buscarPaciente(1L)).thenReturn(Optional.of(new PacienteResumo(1L, "Paciente", true)));
+    when(cadastro.buscarPaciente(2L)).thenReturn(Optional.of(new PacienteResumo(2L, "Inativo", false)));
+    when(cadastro.buscarProfissional(10L))
+            .thenReturn(Optional.of(new ProfissionalResumo(10L, "Profissional", java.util.List.of(1L), true)));
+    when(cadastro.buscarProfissional(11L))
+            .thenReturn(Optional.of(new ProfissionalResumo(11L, "Inativo", java.util.List.of(1L), false)));
+}
 
     @Test
     void marcaConsultaValidaERejeitaCadastroInativoOuHorarioForaDaGrade() throws Exception {
