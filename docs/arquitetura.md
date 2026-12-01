@@ -385,4 +385,8 @@ Todos os cenários da tabela acima têm fonte, estímulo, artefato, ambiente, re
 - **Volumes (P2):** a base de referência é uma suposição; validar com dados sintéticos no E3.
 - **Auditoria (ADR-002):** o risco residual da leitura assíncrona é aceito; reavaliar se houver exigência de zero perda.
 - **Sessão (ADR-004):** o E3 usa JWT de acesso com validade de 8 horas e sem refresh; desativação de usuário não revoga token já emitido. Refresh revogável ou sessão server-side ficam para o Projeto Final.
+- **Segurança no E3 (ADR-004):** login, JWT, RBAC, titularidade (RN06) e `AcessoNegado` não foram implementados; as rotas da seção 3.4 respondem sem `Authorization`, e quem faz a ação vem do header `X-Usuario-Id`. A tabela da seção 3.4 continua sendo o alvo.
+- **Disponibilidade (ADR-005):** a grade é fixa (segunda a sexta, 08:00 às 17:00, 30 min) para todos os profissionais; `Disponibilidade` e as rotas `/disponibilidades` ficam para a próxima entrega. A marcação também aceita horário que já passou.
+- **Prescrição e exames pela API (RF08, RF09):** domínio, persistência, privilégios e `PATCH /api/exames/{id}/status` existem, mas nenhuma rota cria prescrição ou solicitação de exame; o `POST /api/consultas/{id}/atendimento` recebe só queixa, evolução e conduta.
+- **Relatórios (RF13):** não implementados no E3.
 - **Projeto Final:** o primeiro candidato à extração é o Prontuário (auditoria já desacoplada por eventos) ou a Agenda (ADR-005 e a porta `CadastroPort` já isolam a dependência). A escolha e o novo diagrama de contêineres ficam para aquela entrega.
