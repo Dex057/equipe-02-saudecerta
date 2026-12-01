@@ -12,7 +12,8 @@ spring:
       # O esquema vem das migrações Flyway; o Hibernate só confere se as entidades batem.
       ddl-auto: validate
   flyway:
-    locations: classpath:db/migration
+    # db/vendor/{vendor} vira db/vendor/postgresql em produção e carrega os privilégios do ADR-006; no H2 a pasta não existe e é ignorada.
+    locations: classpath:db/migration,classpath:db/vendor/{vendor}
   jackson:
     time-zone: America/Belem
 
