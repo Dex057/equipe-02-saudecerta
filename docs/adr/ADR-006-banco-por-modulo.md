@@ -1,6 +1,6 @@
 # ADR-006 — Banco relacional único com propriedade de tabelas por módulo
 
-**Status:** Aceita (20/10/2026), revisada em 10/11/2026. Convenções das tabelas de custo/benefício: [README](README.md).
+**Status:** Aceita (20/10/2026), revisada em 10/11/2026. Implementada no E3 com diferenças (01/12/2026): ver "Nota do E3" no fim. Convenções das tabelas de custo/benefício: [README](README.md).
 
 **Contexto.** RNF05 e o Projeto Final exigem que um módulo possa ser extraído futuramente. Se vários módulos fizerem `JOIN` e `FOREIGN KEY` livremente entre tabelas, a extração de um serviço exigirá desembaraçar dependências de persistência. Por outro lado, um banco por módulo desde o início aumentaria o custo operacional para uma clínica de aproximadamente 20 profissionais.
 
@@ -144,5 +144,7 @@ As notas foram mantidas após a revisão, considerando que o uso de privilégios
 (−) A restrição de UPDATE por coluna em `pro_solicitacao_exame` acrescenta configuração de permissões e complexidade de testes. **Mitigação:** manter a migração SQL versionada e validar os privilégios com o usuário real da aplicação.
 
 **Quando reavaliar:** no Projeto Final, ao extrair módulos para serviços independentes ou caso a manutenção das regras de isolamento no banco único se torne mais custosa do que separar os schemas ou bancos.
+
+**Nota do E3 (01/12/2026).** Os privilégios da tabela acima estão em `src/main/resources/db/vendor/postgresql/V90__privilegios.sql`, migração que só roda no PostgreSQL (a pasta fica fora de `db/migration` porque o Flyway também lê subpastas). O Flyway conecta com o dono das tabelas e a aplicação com o papel `saudecerta_app`. O `PrivilegiosPostgresTest` sobe a aplicação contra PostgreSQL em contêiner, conectada como esse papel, e confirma que `UPDATE` e `DELETE` em `pro_atendimento`, `pro_complemento`, `pro_prontuario`, `aud_registro_auditoria`, `cad_paciente` e `age_consulta` são recusados, e que em `pro_solicitacao_exame` só a coluna `status` muda; sem Docker na máquina, o teste é pulado. Diferenças: `age_disponibilidade` e `seg_usuario` não existem no E3 (ver as notas do ADR-005 e do ADR-004), e `age_consulta` usa lock pessimista em vez de coluna de versão.
 
 **Rastreia:** RF01, RF09, RF13, RN01, RN05, RNF03, RNF05.

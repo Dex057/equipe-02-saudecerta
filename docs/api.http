@@ -1,0 +1,120 @@
+# SaúdeCerta: demonstração da API do E3, na ordem do fluxo.
+# Formato do REST Client do VS Code (extensão humao.rest-client): "Send Request" em cada bloco.
+# Suba a API antes com ./mvnw spring-boot:run. O banco é H2 em memória: reiniciar a API zera os dados.
+# Sem login no E3, quem faz a ação vem do header X-Usuario-Id (ver nota do E3 no ADR-004).
+
+@base = http://localhost:8080/api
+@usuario = 7
+
+### 1. Especialidade
+# @name especialidade
+POST {{base}}/especialidades
+Content-Type: application/json
+
+{"nome": "Clínica Geral"}
+
+### 2. Paciente (RF01). CPF com dígitos verificadores válidos.
+# @name paciente
+POST {{base}}/pacientes
+Content-Type: application/json
+
+{"nome": "Ana Souza", "cpf": "529.982.247-25", "dataNascimento": "1990-05-10", "telefone": "91988887777"}
+
+### 3. Mesmo CPF de novo: 409 (RN01)
+POST {{base}}/pacientes
+Content-Type: application/json
+
+{"nome": "Ana S.", "cpf": "52998224725", "dataNascimento": "1990-05-10"}
+
+### 4. Busca por prefixo do nome, paginada (RNF03)
+GET {{base}}/pacientes?nome=ana&page=0&size=20
+
+### 5. Profissional (RF02)
+# @name profissional
+POST {{base}}/profissionais
+Content-Type: application/json
+
+{"nome": "Dr. Paulo Lima", "especialidadeIds": [{{especialidade.response.body.$.id}}]}
+
+### 6. Horários livres do profissional num dia (RF03). Grade fixa: seg a sex, 08:00 às 17:00, 30 min.
+GET {{base}}/profissionais/{{profissional.response.body.$.id}}/agenda?data=2026-11-30
+
+### 7. Marca consulta (RF04). Data já ocorrida para o atendimento do passo 11 ser aceito (RN03).
+# @name consulta
+POST {{base}}/consultas
+Content-Type: application/json
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
+
+### 8. Mesmo profissional e mesmo horário: 409 (RN02, ADR-005)
+POST {{base}}/consultas
+Content-Type: application/json
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
+
+### 9. Horário fora da grade: 422
+POST {{base}}/consultas
+Content-Type: application/json
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:10:00"}
+
+### 10. Segunda consulta, remarcada e depois cancelada (RF05, RN07)
+# @name outra
+POST {{base}}/consultas
+Content-Type: application/json
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-12-07T09:00:00"}
+
+###
+PATCH {{base}}/consultas/{{outra.response.body.$.id}}
+Content-Type: application/json
+
+{"dataHora": "2026-12-07T10:00:00"}
+
+###
+PATCH {{base}}/consultas/{{outra.response.body.$.id}}
+Content-Type: application/json
+
+{"status": "CANCELADA"}
+
+### 11. Registra o atendimento da consulta do passo 7 (RF07). A consulta passa a REALIZADA.
+# @name atendimento
+POST {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+Content-Type: application/json
+X-Usuario-Id: {{usuario}}
+
+{"queixa": "Dor de cabeça há três dias", "evolucao": "Estável, sem febre", "conduta": "Repouso e hidratação"}
+
+### 12. Segundo atendimento para a mesma consulta: 422
+POST {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+Content-Type: application/json
+X-Usuario-Id: {{usuario}}
+
+{"queixa": "x", "evolucao": "y", "conduta": "z"}
+
+### 13. Prontuário somente-anexação (RN05): não existe rota para alterar o atendimento, 405
+PUT {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+Content-Type: application/json
+X-Usuario-Id: {{usuario}}
+
+{"queixa": "alterada", "evolucao": "alterada", "conduta": "alterada"}
+
+### 14. A correção entra como complemento, um registro novo (RN05)
+POST {{base}}/atendimentos/{{atendimento.response.body.$.id}}/complementos
+Content-Type: application/json
+X-Usuario-Id: {{usuario}}
+
+{"texto": "Retorno em 7 dias se a dor persistir."}
+
+### 15. Histórico do prontuário do paciente (RF10). Gera auditoria de leitura.
+GET {{base}}/pacientes/{{paciente.response.body.$.id}}/prontuario?page=0
+X-Usuario-Id: {{usuario}}
+
+### 16. Trilha de auditoria do paciente (RF12): escritas do passo 11 e 14 e a leitura do passo 15
+GET {{base}}/auditoria?pacienteId={{paciente.response.body.$.id}}
+
+### 17. Erros de borda: rota inexistente 404, parâmetro inválido 400
+GET {{base}}/naoexiste
+
+###
+GET {{base}}/profissionais/0/agenda?data=2026-11-30

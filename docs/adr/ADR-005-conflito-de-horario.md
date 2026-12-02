@@ -1,6 +1,6 @@
 # ADR-005 — Conflito de horário: validação no domínio mais restrição única no banco
 
-**Status:** Aceita (20/10/2026), revisada em 10/11/2026. Convenções das tabelas de custo/benefício: [README](README.md).
+**Status:** Aceita (20/10/2026), revisada em 10/11/2026. Implementada no E3 com diferenças (01/12/2026): ver "Nota do E3" no fim. Convenções das tabelas de custo/benefício: [README](README.md).
 
 **Contexto.** Este é o problema que originou o projeto: a planilha permitiu o mesmo profissional com dois pacientes no mesmo horário porque duas pessoas escreviam ao mesmo tempo. Uma validação só na aplicação (ler "o horário está livre?" e depois gravar) tem uma janela de corrida: dois pedidos simultâneos leem "livre" e ambos gravam. RN02 só vale para consultas **AGENDADA**: uma consulta cancelada libera o horário (RF05). Pela premissa P3, "mesmo horário" é a mesma data/hora de início, e os horários válidos são os slots gerados a partir da disponibilidade do profissional.
 
@@ -44,5 +44,7 @@
 - Integração: PATCH remarca para slot válido e libera o anterior após commit; PATCH para slot ocupado devolve `409`, mantém o horário anterior e não deixa estado parcial.
 - Concorrência: duas remarcações para a mesma consulta são serializadas; cancelamento concorrente com nova marcação só torna o slot disponível após o commit, sem permitir duas consultas AGENDADA no mesmo slot.
 - Integração: cancelamento de AGENDADA libera o slot, cancelamento de REALIZADA devolve `422`, e consultas CANCELADA/REALIZADA não bloqueiam o slot.
+
+**Nota do E3 (01/12/2026).** O mecanismo anti-conflito foi implementado como decidido: `horario_ocupado` com `UNIQUE (profissional_id, horario_ocupado)` em `age_consulta`, nulo fora de AGENDADA; tradução da violação em `409`; e lock pessimista de escrita só na busca para remarcar ou cancelar. Diferença: não há a entidade `Disponibilidade` nem as rotas `/disponibilidades`. A grade é fixa para todos os profissionais (segunda a sexta, 08:00 às 17:00, slots de 30 min) e fica em `ValidadorDeDisponibilidade`; por isso os testes de `Disponibilidade.gerarHorarios()` viraram testes da grade fixa. O teste das duas marcações concorrentes (uma `201` e uma `409`) roda só em H2; a repetição em PostgreSQL não foi feita. A Agenda também aceita marcar consulta num horário que já passou, o que nenhuma regra proíbe hoje.
 
 **Rastreia:** RF03, RF04, RF05, RF06, RN02, RN07, RNF06.
