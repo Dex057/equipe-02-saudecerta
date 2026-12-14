@@ -66,9 +66,14 @@ Nunca suba senha, chave ou `target/`. Dúvidas sobre a tarefa ficam na própria 
 Requisitos: **JDK 17** (o projeto traz o Maven Wrapper, não precisa instalar o Maven). Docker é opcional: só o `PrivilegiosPostgresTest` usa, e ele é pulado quando o Docker não está rodando.
 
 ```
+./mvnw -f componentes/seguranca-jwt/pom.xml install   # uma vez, e de novo quando o componente mudar
 ./mvnw test              # roda todos os testes (no Windows: mvnw.cmd test)
+
+export SAUDECERTA_JWT_SEGREDO=$(openssl rand -hex 32)   # obrigatório para subir; os testes já têm o deles
 ./mvnw spring-boot:run   # sobe a API em http://localhost:8080
 ```
+
+O `componentes/seguranca-jwt` é o componente reutilizável que emite e valida o JWT (ADR-004); o monólito e o `agenda-service` dependem dele. Sem `SAUDECERTA_JWT_SEGREDO` (32 bytes ou mais) a API não sobe, de propósito.
 
 ### Demonstração
 
