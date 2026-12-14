@@ -28,6 +28,15 @@ saudecerta:
     senha: ${SAUDECERTA_ADMIN_SENHA:}
 
 server:
+  # Na parada, termina as requisições em andamento e drena a fila de auditoria (seção 2.4, ADR-002).
+  shutdown: graceful
   error:
     include-message: never
     include-stacktrace: never
+
+# /actuator/health é o healthcheck do Compose (seção 2.4 do arquitetura.md); nada mais é exposto.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

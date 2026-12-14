@@ -52,6 +52,7 @@ public class SegurancaConfig {
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers(POST, "/api/auth/login").permitAll()
+                        .requestMatchers(GET, "/actuator/health").permitAll()
                         // ponytail: abertas até os donos fecharem: Agenda (sai do monólito, #41/#42) e Prontuário (#44).
                         .requestMatchers("/api/consultas/**", "/api/atendimentos/**", "/api/exames/**",
                                 "/api/pacientes/*/prontuario", "/api/profissionais/*/agenda").permitAll()
