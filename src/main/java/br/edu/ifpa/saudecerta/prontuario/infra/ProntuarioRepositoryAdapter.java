@@ -25,7 +25,7 @@ public class ProntuarioRepositoryAdapter
 
         if (pacienteId == null || pacienteId <= 0) {
             throw new IllegalArgumentException(
-                "Paciente invalido."
+                "Paciente inválido."
             );
         }
 
@@ -61,7 +61,7 @@ public class ProntuarioRepositoryAdapter
 
         if (pacienteId == null || pacienteId <= 0) {
             throw new IllegalArgumentException(
-                "Paciente invalido."
+                "Paciente inválido."
             );
         }
 

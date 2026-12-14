@@ -15,7 +15,7 @@ public final class StatusExameParser {
 
         if (valor == null || valor.isBlank()) {
             throw new RegraDeNegocioException(
-                "Status do exame invalido."
+                "Status do exame inválido."
             );
         }
 
@@ -25,7 +25,7 @@ public final class StatusExameParser {
             );
         } catch (IllegalArgumentException e) {
             throw new RegraDeNegocioException(
-                "Status do exame invalido."
+                "Status do exame inválido."
             );
         }
     }

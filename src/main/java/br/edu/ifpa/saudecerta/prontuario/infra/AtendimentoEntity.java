@@ -70,7 +70,7 @@ public class AtendimentoEntity {
     private static String validarTexto(String texto) {
         if (texto == null || texto.isBlank()) {
             throw new IllegalArgumentException(
-                "O campo clinico nao pode estar vazio.");
+                "O campo clínico não pode estar vazio.");
         }
         return texto.trim();
     }
