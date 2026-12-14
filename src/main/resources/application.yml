@@ -17,6 +17,13 @@ spring:
   jackson:
     time-zone: America/Belem
 
+saudecerta:
+  jwt:
+    # Obrigatório, com 32 bytes ou mais, e igual no agenda-service (ADR-004). Sem valor padrão de propósito:
+    # um segredo esquecido no repositório permitiria forjar tokens. Os testes usam o de src/test/resources/config.
+    segredo: ${SAUDECERTA_JWT_SEGREDO:}
+    validade: 8h
+
 server:
   error:
     include-message: never
