@@ -70,10 +70,13 @@ Requisitos: **JDK 17** (o projeto traz o Maven Wrapper, não precisa instalar o 
 ./mvnw test              # roda todos os testes (no Windows: mvnw.cmd test)
 
 export SAUDECERTA_JWT_SEGREDO=$(openssl rand -hex 32)   # obrigatório para subir; os testes já têm o deles
+export SAUDECERTA_ADMIN_SENHA=uma-senha-sua              # cria o usuário "admin" na primeira subida
 ./mvnw spring-boot:run   # sobe a API em http://localhost:8080
 ```
 
 O `componentes/seguranca-jwt` é o componente reutilizável que emite e valida o JWT (ADR-004); o monólito e o `agenda-service` dependem dele. Sem `SAUDECERTA_JWT_SEGREDO` (32 bytes ou mais) a API não sobe, de propósito.
+
+Login: `POST /api/auth/login` com `{"login": "admin", "senha": "..."}` devolve o token; mande-o em `Authorization: Bearer <token>`. O admin cria os outros usuários em `POST /api/usuarios` (perfil `RECEPCAO`, `PROFISSIONAL`, `PACIENTE` ou `ADMIN`; profissional e paciente com `vinculoId`). Nos testes, `ComoUsuario.como(Perfil.PROFISSIONAL, 17L)` faz a requisição como um usuário autenticado, sem precisar de login.
 
 ### Demonstração
 

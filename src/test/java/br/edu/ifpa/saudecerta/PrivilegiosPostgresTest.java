@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import br.edu.ifpa.saudecerta.seguranca.ComoUsuario;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -130,7 +131,7 @@ class PrivilegiosPostgresTest {
     }
 
     private long criar(String uri, String json) throws Exception {
-        String resposta = mvc.perform(post(uri).header("X-Usuario-Id", "7")
+        String resposta = mvc.perform(post(uri).with(ComoUsuario.admin()).header("X-Usuario-Id", "7")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

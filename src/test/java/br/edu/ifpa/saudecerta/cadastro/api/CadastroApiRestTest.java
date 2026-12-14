@@ -19,6 +19,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.context.WebApplicationContext;
+import br.edu.ifpa.saudecerta.seguranca.ComoUsuario;
 
 /** Ponta a ponta do Cadastro: HTTP, validação, serviço, JPA e banco. */
 @SpringBootTest
@@ -29,11 +31,13 @@ class CadastroApiRestTest {
     private static final String CPF_JOSE = "111.444.777-35";
     private static final String CPF_JOANA = "935.411.347-80";
 
-    @Autowired MockMvc mvc;
+    @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate jdbc;
+    MockMvc mvc;
 
     @BeforeEach
     void limpa() {
+        mvc = ComoUsuario.mockMvc(contexto, ComoUsuario.admin());
         jdbc.update("delete from cad_profissional_especialidade");
         jdbc.update("delete from cad_profissional");
         jdbc.update("delete from cad_especialidade");

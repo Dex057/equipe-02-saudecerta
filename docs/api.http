@@ -1,14 +1,24 @@
 # SaúdeCerta: demonstração da API do E3, na ordem do fluxo.
 # Formato do REST Client do VS Code (extensão humao.rest-client): "Send Request" em cada bloco.
-# Suba a API antes com ./mvnw spring-boot:run. O banco é H2 em memória: reiniciar a API zera os dados.
-# Sem login no E3, quem faz a ação vem do header X-Usuario-Id (ver nota do E3 no ADR-004).
+# Suba a API antes com SAUDECERTA_JWT_SEGREDO e SAUDECERTA_ADMIN_SENHA definidas e ./mvnw spring-boot:run. O banco é H2 em memória: reiniciar a API zera os dados.
+# PF: Cadastro, Auditoria e Usuários exigem token (passo 0). Agenda e Prontuário ainda aceitam X-Usuario-Id
+# até as issues #42 e #44 (ver nota do PF no ADR-004).
 
 @base = http://localhost:8080/api
 @usuario = 7
+@senhaAdmin = troque-pela-SAUDECERTA_ADMIN_SENHA
+
+### 0. Login do administrador inicial (RF11). O token vale 8 h.
+# @name admin
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"login": "admin", "senha": "{{senhaAdmin}}"}
 
 ### 1. Especialidade
 # @name especialidade
 POST {{base}}/especialidades
+Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Clínica Geral"}
@@ -16,22 +26,26 @@ Content-Type: application/json
 ### 2. Paciente (RF01). CPF com dígitos verificadores válidos.
 # @name paciente
 POST {{base}}/pacientes
+Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Ana Souza", "cpf": "529.982.247-25", "dataNascimento": "1990-05-10", "telefone": "91988887777"}
 
 ### 3. Mesmo CPF de novo: 409 (RN01)
 POST {{base}}/pacientes
+Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Ana S.", "cpf": "52998224725", "dataNascimento": "1990-05-10"}
 
 ### 4. Busca por prefixo do nome, paginada (RNF03)
 GET {{base}}/pacientes?nome=ana&page=0&size=20
+Authorization: Bearer {{admin.response.body.$.token}}
 
 ### 5. Profissional (RF02)
 # @name profissional
 POST {{base}}/profissionais
+Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Dr. Paulo Lima", "especialidadeIds": [{{especialidade.response.body.$.id}}]}
@@ -112,6 +126,7 @@ X-Usuario-Id: {{usuario}}
 
 ### 16. Trilha de auditoria do paciente (RF12): escritas do passo 11 e 14 e a leitura do passo 15
 GET {{base}}/auditoria?pacienteId={{paciente.response.body.$.id}}
+Authorization: Bearer {{admin.response.body.$.token}}
 
 ### 17. Erros de borda: rota inexistente 404, parâmetro inválido 400
 GET {{base}}/naoexiste

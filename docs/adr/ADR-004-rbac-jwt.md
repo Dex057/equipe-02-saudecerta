@@ -50,4 +50,12 @@ A pontuação de segurança de A reconhece a janela maior de exposição, não a
 
 **Nota do E3 (01/12/2026).** O protótipo não implementa login, JWT nem RBAC. Sem autenticação, quem faz a ação chega pelo header opcional `X-Usuario-Id`, que vai para a trilha de auditoria (`usuarioId`, nulo se o header faltar). No Prontuário essa leitura fica isolada em `AutorizacaoProntuarioPorHeader`, implementação da porta `AutorizacaoProntuario`; o JWT entra no lugar dela sem mudar os casos de uso. Os perfis, a titularidade (RN06) e o evento `AcessoNegado` não são verificados no E3. A decisão continua valendo e fica pendente para a próxima entrega (ver "Pontos em aberto" no `arquitetura.md`).
 
+**Nota do PF (14/12/2026).** Login, JWT, perfis e `AcessoNegado` foram implementados, com estas diferenças:
+
+- **Componente reutilizável:** emissão e validação do token ficam em `componentes/seguranca-jwt` (HS256 com `spring-boot-starter-oauth2-resource-server`, sem biblioteca de JWT a mais), usado pelo monólito e pelo `agenda-service` ([ADR-007](ADR-007-extracao-agenda.md)). O segredo vem de `SAUDECERTA_JWT_SEGREDO` e não tem valor padrão: sem ele, a API não sobe.
+- **Onde fica a regra:** no Cadastro, na Auditoria e nos Usuários cada rota é um caso de uso e a titularidade só depende do id da rota, então as regras ficaram na cadeia HTTP (`SegurancaConfig`), não em `@PreAuthorize`. O `@PreAuthorize` fica onde a decisão depende do recurso carregado (Prontuário, #44) e como segunda barreira nos casos de uso de usuários. As duas negativas passam pela mesma classe, `NegativaDeAcesso`, que publica `AcessoNegado` e responde `403` (ou `401` sem usuário).
+- **Primeiro administrador:** sem nenhum ADMIN no banco, a aplicação cria o usuário `admin` com a senha de `SAUDECERTA_ADMIN_SENHA`. Não há senha padrão no código.
+- **Usuários (RF15):** criar, listar e desativar. Não há edição (`PUT /api/usuarios/{id}`): perfil e vínculo são fixos, e uma troca vira usuário novo, o que mantém a trilha de auditoria legível. No PostgreSQL, a aplicação só pode mudar a coluna `ativo` de `seg_usuario`.
+- **Refresh token:** continua fora. Sem SPA, o ganho seria pequeno, e o custo (armazenar, rotacionar e revogar refresh) é o mesmo da análise acima. Desativar um usuário bloqueia novos logins, mas o token já emitido vale até vencer (no máximo 8 h). O risco segue aceito.
+
 **Rastreia:** RF11, RF14, RF15, RN06, RNF01, RNF06, RNF07.
