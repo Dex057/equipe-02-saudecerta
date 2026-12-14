@@ -36,6 +36,12 @@ Content-Type: application/json
 
 {"nome": "Dr. Paulo Lima", "especialidadeIds": [{{especialidade.response.body.$.id}}]}
 
+### Paciente e profissional por id: as duas leituras que o agenda-service faz no Cadastro (PF, #38)
+GET {{base}}/pacientes/{{paciente.response.body.$.id}}
+
+###
+GET {{base}}/profissionais/{{profissional.response.body.$.id}}
+
 ### 6. Horários livres do profissional num dia (RF03). Grade fixa: seg a sex, 08:00 às 17:00, 30 min.
 GET {{base}}/profissionais/{{profissional.response.body.$.id}}/agenda?data=2026-11-30
 
