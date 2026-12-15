@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class ArquiteturaTest {
 
     private static final String RAIZ = "br.edu.ifpa.saudecerta";
-    private static final List<String> MODULOS = List.of("cadastro", "agenda", "prontuario", "seguranca", "relatorios");
+    private static final List<String> MODULOS = List.of("cadastro", "prontuario", "seguranca", "relatorios");
 
     private static JavaClasses classes;
 
@@ -70,7 +70,7 @@ class ArquiteturaTest {
     void sharedNaoDependeDeModulos() {
         noClasses().that().resideInAPackage(RAIZ + ".shared..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        RAIZ + ".cadastro..", RAIZ + ".agenda..", RAIZ + ".prontuario..",
+                        RAIZ + ".cadastro..", RAIZ + ".prontuario..",
                         RAIZ + ".seguranca..", RAIZ + ".relatorios..")
                 .allowEmptyShould(true)
                 .check(classes);

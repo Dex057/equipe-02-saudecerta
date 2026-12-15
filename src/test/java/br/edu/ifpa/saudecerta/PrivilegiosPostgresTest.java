@@ -23,6 +23,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import br.edu.ifpa.saudecerta.seguranca.ComoUsuario;
+import br.edu.ifpa.saudecerta.componentes.jwt.Perfil;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -66,6 +67,7 @@ class PrivilegiosPostgresTest {
     @MockBean ConsultaPort consultas;
 
     private static Long atendimentoId;
+    private static Long profissionalDoAtendimento;
 
     @Test
     void conectaComoUsuarioDaAplicacao() {
@@ -88,7 +90,6 @@ class PrivilegiosPostgresTest {
         assertSemPermissao("UPDATE aud_registro_auditoria SET acao = 'X'");
         assertSemPermissao("DELETE FROM aud_registro_auditoria");
         assertSemPermissao("DELETE FROM cad_paciente");
-        assertSemPermissao("DELETE FROM age_consulta");
     }
 
     @Test
@@ -141,8 +142,8 @@ class PrivilegiosPostgresTest {
         long profissional = criar("/api/profissionais",
                 "{\"nome\":\"Dr. Paulo\",\"especialidadeIds\":[" + especialidade + "]}");
         // Segunda-feira no passado: dentro da grade e já ocorrida (RN03).
-        long consulta = criar("/api/consultas", "{\"pacienteId\":" + paciente + ",\"profissionalId\":"
-                + profissional + ",\"dataHora\":\"2026-11-30T08:00:00\"}");
+        profissionalDoAtendimento = profissional;
+        long consulta = 900001L;
         when(consultas.buscarConsulta(consulta)).thenReturn(Optional.of(new ConsultaResumo(
                 consulta, paciente, profissional, LocalDateTime.of(2026, 11, 30, 8, 0), "AGENDADA")));
         atendimentoId = criar("/api/consultas/" + consulta + "/atendimento",
@@ -151,7 +152,10 @@ class PrivilegiosPostgresTest {
     }
 
     private long criar(String uri, String json) throws Exception {
-        String resposta = mvc.perform(post(uri).with(ComoUsuario.admin()).header("X-Usuario-Id", "7")
+        var identidade = uri.endsWith("/atendimento")
+                ? ComoUsuario.como(Perfil.PROFISSIONAL, profissionalDoAtendimento)
+                : ComoUsuario.admin();
+        String resposta = mvc.perform(post(uri).with(identidade)
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

@@ -88,4 +88,21 @@ class AuditoriaListenerTest {
         assertThat(jdbc.queryForObject("select tipo from aud_registro_auditoria", String.class))
                 .isEqualTo("LEITURA");
     }
+
+    /**
+     * Num pico, a gravação não pode cair na thread de quem lê: ela entraria na transação somente leitura do
+     * histórico, e o PostgreSQL recusaria o INSERT. Aqui a transação é desfeita, e nenhum registro pode sumir com ela.
+     */
+    @Test
+    void picoDeLeiturasNaoGravaNaTransacaoDeQuemLeNemPerdeRegistro() {
+        int leituras = 1000;
+        transacao.executeWithoutResult(status -> {
+            for (int i = 0; i < leituras; i++) {
+                eventos.publishEvent(new ProntuarioAcessado(5L, 7L, Instant.now()));
+            }
+            status.setRollbackOnly();
+        });
+
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(total()).isEqualTo(leituras));
+    }
 }

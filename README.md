@@ -124,7 +124,7 @@ Resultado da execução contra o Docker Compose (15/12/2026):
 | 16 | Atendimento de consulta futura | `422` (RN03) |
 | 17–18 | `PUT` no atendimento; complemento | `405` (RN05), `201` |
 | 19 | Profissional abre o histórico | `200` |
-| 20 | Sem token; paciente marcando; consultas próprias; consulta de outra profissional; recepção no prontuário e na auditoria | `401`, `403`, `200`, `403`, `403` (pendente: #44), `403` (RN06) |
+| 20 | Sem token; paciente marcando; consultas próprias; consulta de outra profissional; recepção no prontuário e na auditoria | `401`, `403`, `200`, `403`, `403`, `403` (RN06) |
 | 21 | Trilha de auditoria: escritas, leitura e negativas | `200` |
 | 22 | Desativar o último administrador | `422` |
 | 23 | Atendimento com a Agenda parada; histórico | `503`, `200` |
