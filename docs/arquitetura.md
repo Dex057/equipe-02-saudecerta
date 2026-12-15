@@ -58,7 +58,7 @@ O Projeto Final segue a decisão [ADR-007](adr/ADR-007-extracao-agenda.md): **a 
 | **PostgreSQL** (`db:5432`) | **Um** contêiner Docker com volume `dados` | **Dois bancos lógicos**, `saudecerta` e `agenda`, e usuários de aplicação distintos (`saudecerta_app` e `agenda_app`) |
 | **Cliente / SPA** | REST Client ou Postman no PF; SPA apenas prevista na E2 | Requisições HTTP autenticadas com Bearer JWT |
 
-**Fluxos REST:** o Prontuário consulta `GET /api/consultas/{id}` e finaliza por `POST /api/consultas/{id}/realizacao` na Agenda; a Agenda valida referências chamando `GET /api/pacientes/{id}` e `GET /api/profissionais/{id}` na API. O cabeçalho `Authorization` do solicitante é repassado nessas chamadas (ADR-007). A segurança JWT por perfil e titularidade da Agenda está integrada pela #42 (PR #54). A autorização clínica do Prontuário pela #44 e a remoção da Agenda legada do monólito pela #41 estão integradas na entrega atual.
+**Fluxos REST:** o Prontuário consulta `GET /api/consultas/{id}` e finaliza por `POST /api/consultas/{id}/realizacao` na Agenda; a Agenda valida referências chamando `GET /api/pacientes/{id}` e `GET /api/profissionais/{id}` na API. O cabeçalho `Authorization` do solicitante é repassado nessas chamadas (ADR-007). Os dois serviços validam o mesmo JWT e aplicam perfil e titularidade (RN06). O monólito não tem mais rotas, classes nem tabela da Agenda.
 
 ### 2.3 Nível 3 — Componentes da API e do serviço Agenda
 
@@ -92,7 +92,7 @@ As quatro classes de entrada HTTP são `ProntuarioAtendimentoController`, `Pront
 
 `ConsultaPort` e `ConsultaResumo` são contratos do **consumidor**, definidos em `prontuario.application`. O adaptador `prontuario.infra.AgendaRestAdapter` utiliza `RestClient` configurado com timeout de 2 segundos, repassa o token Bearer e trata respostas HTTP (404/422/503). Não há dependência Java direta de `prontuario` sobre as classes de domínio da Agenda.
 
-A issue #44 substituiu `AutorizacaoProntuarioPorHeader` por `AutorizacaoProntuarioPorToken` com `UsuarioAutenticado.atual()`. As decisões clínicas obedecem RN06: RECEPCAO e ADMIN não acessam conteúdo clínico; PACIENTE só lê o próprio prontuário (`vinculoId = pacienteId`); PROFISSIONAL pode ler e alterar o status de exame; o registro e o complemento de atendimento ficam restritos ao profissional da consulta. `AccessDeniedException` vira `403` com evento `AcessoNegado`. Os eventos `ProntuarioAcessado`, `AtendimentoRegistrado` e `StatusExameAlterado` são enviados à auditoria com o `usuarioId` autenticado.
+A autorização clínica fica em `AutorizacaoProntuarioPorToken`, que lê o usuário do JWT com `UsuarioAutenticado.atual()` e substituiu a leitura por header do E3. As decisões clínicas obedecem RN06: RECEPCAO e ADMIN não acessam conteúdo clínico; PACIENTE só lê o próprio prontuário (`vinculoId = pacienteId`); PROFISSIONAL pode ler e alterar o status de exame; o registro e o complemento de atendimento ficam restritos ao profissional da consulta. `AccessDeniedException` vira `403` com evento `AcessoNegado`. Os eventos `ProntuarioAcessado`, `AtendimentoRegistrado` e `StatusExameAlterado` são enviados à auditoria com o `usuarioId` autenticado.
 
 #### 2.3.3 Zoom: Agenda extraída e consistência da realização
 
@@ -106,7 +106,7 @@ O `agenda-service` possui `AgendaController` (`agenda.api`), `AgendaService` (`a
 
 #### 2.3.4 Componentes reais e rastreabilidade
 
-Os nomes abaixo correspondem às classes efetivamente presentes em `src/`, `servicos/agenda/` ou à integração da issue #44, substituindo nomes conceituais da E2 que não correspondiam a classes concretas.
+Os nomes abaixo correspondem às classes presentes em `src/`, `servicos/agenda/` e `componentes/seguranca-jwt/`, substituindo nomes conceituais da E2 que não correspondiam a classes concretas.
 
 | Componente | Local | Responsabilidade |
 |---|---|---|
@@ -116,7 +116,7 @@ Os nomes abaixo correspondem às classes efetivamente presentes em `src/`, `serv
 | `NegativaDeAcesso` | `seguranca.infra` | `401/403`, publicação de acesso negado |
 | `ProntuarioAtendimentoController`, `ProntuarioHistoricoController` | `prontuario.api` | Escrita clínica e consulta ao histórico |
 | `ProntuarioComplementoController`, `ProntuarioExameController` | `prontuario.api` | Complemento e mudança de status de exame |
-| `AutorizacaoProntuarioPorToken` | `prontuario.application` (#44) | Perfis e titularidade pelo JWT, sem header forjável |
+| `AutorizacaoProntuarioPorToken` | `prontuario.application` | Perfis e titularidade pelo JWT, sem header forjável |
 | `ConsultaPort` / `AgendaRestAdapter` | `prontuario.application` / `prontuario.infra` | Comunicação REST do Prontuário para a Agenda |
 | `AuditoriaListener`, `AuditoriaService`, `AuditoriaController` | `seguranca.auditoria` | Registro e consulta da trilha |
 | `AgendaController` / `AgendaService` | `servicos/agenda/` | Operações REST e regras de agendamento |
@@ -176,18 +176,18 @@ src/main/java/br/edu/ifpa/saudecerta/
 
 servicos/agenda/src/main/java/br/edu/ifpa/saudecerta/
   agenda/                api, application, domain, infra
-  config/                configuração do serviço (inclusive JWT, #42 concluída)
+  config/                configuração do serviço (inclusive JWT)
   shared/                tratamento local de excecoes
 
 componentes/seguranca-jwt/src/main/java/br/edu/ifpa/saudecerta/
   componentes/jwt/       Perfil, UsuarioAutenticado, SegurancaJwt
 ```
 
-O módulo legado `agenda/` foi removido de `src/`; o projeto **extraído** reside em `servicos/agenda/` e possui banco e API próprios. Em tempo de execução, os serviços se comunicam por **HTTP/REST**, não por imports de camadas internas.
+A Agenda reside só em `servicos/agenda/`, com banco e API próprios; o módulo `agenda/` saiu de `src/`, e a migração `V91__remove_agenda.sql` apagou `age_consulta` do banco do monólito. Em tempo de execução, os serviços se comunicam por **HTTP/REST**, não por imports de camadas internas.
 
 ### 3.3 Controle de acesso por perfil (RBAC)
 
-O monólito emite JWT por `POST /api/auth/login` e valida acesso com `SegurancaConfig`, `UsuarioAutenticado` e `NegativaDeAcesso`. A biblioteca reutilizável `seguranca-jwt` também serve ao `agenda-service` (a política de rotas e titularidade da Agenda foi integrada pela #42 / PR #54). A autorização clínica com `AutorizacaoProntuarioPorToken` e a titularidade RN06 fazem parte da #44. O código usa perfis `RECEPCAO`, `PROFISSIONAL`, `PACIENTE` e `ADMIN`.
+O monólito emite JWT por `POST /api/auth/login` e valida acesso com `SegurancaConfig`, `UsuarioAutenticado` e `NegativaDeAcesso`. A biblioteca reutilizável `seguranca-jwt` também serve ao `agenda-service`, que tem a própria `SegurancaConfig`. A autorização clínica e a titularidade (RN06) ficam em `AutorizacaoProntuarioPorToken`. O código usa perfis `RECEPCAO`, `PROFISSIONAL`, `PACIENTE` e `ADMIN`.
 
 | Recurso | RECEPCAO | PROFISSIONAL | PACIENTE | ADMIN |
 |---|---|---|---|---|
@@ -199,11 +199,11 @@ O monólito emite JWT por `POST /api/auth/login` e valida acesso com `SegurancaC
 | Usuários e perfis | — | — | — | criar, listar, ativar/desativar |
 | Relatórios RF13 | — | — | — | **não implementado** |
 
-Não há rota `PUT /api/usuarios/{id}`: perfil e vínculo são imutáveis; só existe `PATCH /api/usuarios/{id}/status`. A desativação do último ADMIN ativo devolve `422`. O Prontuário não usa mais `X-Usuario-Id` após integrar a #44. Uma negativa autenticada deve resultar em `403` e evento síncrono `AcessoNegado`; ausência/invalidade de token resulta em `401`. A trilha das ações clínicas recebe o `usuarioId` extraído do JWT.
+Não há rota `PUT /api/usuarios/{id}`: perfil e vínculo são imutáveis; só existe `PATCH /api/usuarios/{id}/status`. A desativação do último ADMIN ativo devolve `422`. O Prontuário não usa mais o header `X-Usuario-Id`. Uma negativa autenticada deve resultar em `403` e evento síncrono `AcessoNegado`; ausência/invalidade de token resulta em `401`. A trilha das ações clínicas recebe o `usuarioId` extraído do JWT.
 
 ### 3.4 Contrato REST efetivo e por serviço (Projeto Final)
 
-A listagem abaixo diferencia rotas **implementadas** das funcionalidades futuras. A porta externa usa HTTP local no Compose; o endereço de cada rota inclui implicitamente `http://localhost:8080` para o monólito e `http://localhost:8081` para a Agenda. As permissões da Agenda pela #42 e do Prontuário pela #44 estão integradas.
+A listagem abaixo diferencia rotas **implementadas** das funcionalidades futuras. A porta externa usa HTTP local no Compose; o endereço de cada rota inclui implicitamente `http://localhost:8080` para o monólito e `http://localhost:8081` para a Agenda.
 
 | Serviço | Método | Rota | Acesso / finalidade |
 |---|---|---|---|
@@ -228,7 +228,7 @@ A listagem abaixo diferencia rotas **implementadas** das funcionalidades futuras
 | Agenda :8081 | POST | `/api/consultas/{id}/realizacao` | PROFISSIONAL titular da consulta; marca realizada de forma idempotente |
 | Ambos | GET | `/actuator/health` | Healthcheck operacional |
 
-**Transição concluída:** a Agenda não possui mais endpoints ou classes legadas no monólito após a #41. Para demonstrar a extração, usar os endpoints de consulta na **porta 8081** e os endpoints clínicos na **porta 8080**. A validação por JWT e as regras de acesso da Agenda estão integradas pela #42 / PR #54.
+**Portas:** as rotas de consulta só existem na **8081**; na **8080** ficam as demais, inclusive o registro do atendimento.
 
 **Fora do escopo implementado:** RF13/`GET /api/relatorios/consultas` (Relatórios), `/api/profissionais/{id}/disponibilidades`, criação de prescrições e solicitações de exames por rotas públicas, refresh token, SPA e gateway. Esses recursos não aparecem como disponíveis na tabela.
 
@@ -271,7 +271,7 @@ Legenda: linha cheia com losango = composição dentro do mesmo agregado; linha 
 | RN03 | `Consulta.marcarRealizada(hoje)` recebe a data do `Clock` injetado | consulta futura → erro 422; `Clock` fixo no teste |
 | RN04 | `Prescricao` nasce vinculada a `Atendimento`; `SolicitacaoDeExame` é criada por caso de uso que valida `atendimentoId` existente, com FK interna `NOT NULL` | rejeitar prescrição ou solicitação sem atendimento |
 | RN05 | `Atendimento` sem setters; `pro_atendimento` aceita apenas INSERT/SELECT; complementos são novos registros, sem alterar o original. O status de `SolicitacaoDeExame` muda em tabela separada (ADR-006) | **teste obrigatório do E3:** atendimento não pode ser alterado/apagado; atualização de status do exame não muda o atendimento |
-| RN06 | `AutorizacaoProntuarioPorToken` usa o perfil e o `vinculoId` do JWT; PACIENTE acessa somente o próprio prontuário, RECEPCAO/ADMIN não acessam dados clínicos | Testes da issue #44: matriz de perfis, titularidade, 403 e auditoria |
+| RN06 | `AutorizacaoProntuarioPorToken` usa o perfil e o `vinculoId` do JWT; PACIENTE acessa somente o próprio prontuário, RECEPCAO/ADMIN não acessam dados clínicos | `AutorizacaoProntuarioPorTokenTest` e `ProntuarioSegurancaRestTest`: matriz de perfis, titularidade, 403 e auditoria |
 | RN07 | `Consulta.cancelar()` lança exceção se status ≠ AGENDADA | cancelar consulta REALIZADA → 422 |
 | RF09 (status do exame) | `SolicitacaoDeExame` altera somente `status`: SOLICITADO → REALIZADO ou CANCELADO; estados finais não retornam a SOLICITADO. O caso de uso publica `StatusExameAlterado` em `shared.eventos`, com usuário, status anterior, novo status e horário; o `AuditoriaListener` registra o evento de forma síncrona, na mesma transação (ADR-002, RF12). | **Teste obrigatório no E3:** transição válida atualiza o status e gera exatamente um registro de auditoria; transição inválida retorna 422; falha na auditoria reverte a atualização do status. |
 
@@ -319,12 +319,9 @@ Todos os cenários da tabela acima têm fonte, estímulo, artefato, ambiente, re
 | **RNF06** | Coleção do Postman com o UC01 inteiro, contando as chamadas à API e se alguma exige novo login. Como a SPA não é entregue no protótipo (P1), os cliques não são medidos; a medida substituta é apresentada na linha do RNF06 da seção 5 | Base de referência da P2 e dois usuários de recepção | Integrante responsável pela Agenda |
 | **RNF07** | Teste de integração que cadastra um usuário e lê a coluna `senha_hash`, exigindo o prefixo BCrypt `$2`; a mesma suíte registra uma senha conhecida e a busca em texto no log da execução e no código deve encontrar 0 ocorrências | H2 e log da suíte | Build e revisor do PR |
 
-## 6. Pontos em aberto — situação após a arquitetura do PF
+## 6. Pontos em aberto
 
-**Concluído no código-base/PRs integrados:** o `agenda-service` existe com API própria e persistência no banco lógico `agenda` (ADR-007); o Prontuário dispõe de `ConsultaPort` e `AgendaRestAdapter`, com timeout e mapeamento de erros REST (#43); o Cadastro fornece `GET /api/profissionais/{id}` (#38/PR #48); login, usuários e a biblioteca de JWT estão no monólito (#39); o Compose sobe `api`, `agenda` e `db`, com dois bancos lógicos e healthchecks (#40); o JWT e a titularidade da Agenda estão integrados (#42 / PR #54).
-
-**Em integração / revisão no momento da elaboração desta atualização:**
-
+**Concluído no Projeto Final:** o `agenda-service` existe com API própria e persistência no banco lógico `agenda` (ADR-007); o Prontuário dispõe de `ConsultaPort` e `AgendaRestAdapter`, com timeout e mapeamento de erros REST (#43); o Cadastro fornece `GET /api/profissionais/{id}` (#38/PR #48); login, usuários e a biblioteca de JWT estão no monólito (#39); o Compose sobe `api`, `agenda` e `db`, com dois bancos lógicos e healthchecks (#40); o JWT, os perfis e a titularidade valem na Agenda (#42) e no Prontuário (#44); as rotas, as classes e a tabela da Agenda saíram do monólito (#41).
 
 **Limitações de produto/implantação ainda não resolvidas:**
 
@@ -335,6 +332,6 @@ Todos os cenários da tabela acima têm fonte, estímulo, artefato, ambiente, re
 - **Sessão/JWT:** token de 8 horas e sem refresh/revogação imediata de um token já emitido, risco aceito no ADR-004.
 - **Operação:** single host e único contêiner PostgreSQL, sem alta disponibilidade; backup, TLS externo e supervisão de serviços `unhealthy` não configurados automaticamente pelo Compose.
 - **Consistência distribuída:** falta saga/outbox para eliminar a janela de inconsistência entre realização remota e commit do Prontuário (risco aceito no ADR-007).
-- **Medições de qualidade:** as evidências de RNF02 (auditabilidade), RNF03 (desempenho) e RNF04 (recuperação após queda) estão registradas em [`docs/rastreabilidade.md`](rastreabilidade.md). Permanecem sem medição a base de 500 mil consultas da premissa P2 e o tempo de restauração do `pg_dump`. Os ensaios de recuperação não equivalem à comprovação de disponibilidade de 99% em produção.
+- **Medições de qualidade:** as evidências de RNF02 (auditabilidade), RNF03 (desempenho) e RNF04 (recuperação após queda) estão registradas em [`docs/rastreabilidade.md`](rastreabilidade.md) (seção "Medições"). Permanecem sem medição a base de 500 mil consultas da premissa P2 e o tempo de restauração do `pg_dump`. Os ensaios de recuperação não equivalem à comprovação de disponibilidade de 99% em produção.
 
-A revisão de fechamento da issue #45 deverá comparar estes diagramas com os commits efetivamente integrados da #41 e da #44; a #42 já está integrada pelo PR #54. As referências históricas da E2 e E3 nas seções 4 e 5 registram decisões e metas originais; as seções 2, 3 e 6 descrevem a implantação do Projeto Final.
+As referências históricas da E2 e E3 nas seções 4 e 5 registram decisões e metas originais; as seções 2, 3 e 6 descrevem a implantação do Projeto Final.

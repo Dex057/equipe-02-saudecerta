@@ -69,7 +69,7 @@ Testes em `src/test` (monólito), `servicos/agenda/src/test` (Agenda) e `compone
 | RF14 | Implementado: dados e consultas próprias | `SegurancaTest`, `AgendaApiRestTest`; demo 20 |
 | RF15 | Implementado, sem edição de usuário | `SegurancaTest`, `PrivilegiosPostgresTest`; demo 7 e 22 |
 | RN05 | Implementado | `AtendimentoTest`, `ProntuarioAtendimentoControllerTest`, `PrivilegiosPostgresTest`; demo 17 e 18 |
-| RN06, RNF01 | Implementado: bloqueio de conteúdo clínico por perfil, titularidade e negativas do Prontuário e da Agenda | `SegurancaTest`, `NegativaDeAcessoTest`, `ProntuarioSegurancaRestTest`, `AgendaApiRestTest`; demo 20 |
+| RN06, RNF01 | Implementado, inclusive o bloqueio do conteúdo clínico por perfil e titularidade; as negativas do `agenda-service` não entram na trilha (ADR-007, Nota do PF) | `SegurancaTest`, `AutorizacaoProntuarioPorTokenTest`, `ProntuarioSegurancaRestTest`, `NegativaDeAcessoTest`, `AgendaApiRestTest`; demo 20 |
 | RNF03, RNF04 | Medidos | Tabela abaixo |
 | RNF05 | Comprovado pela extração da Agenda | `ArquiteturaTest`, `TabelasPorModuloTest` (nos dois projetos) |
 | RNF06 | Atendido no protótipo: UC01 em 4 chamadas, um login por turno | Demo 5, 6, 9 e 10 |
