@@ -47,4 +47,6 @@
 
 **Nota do E3 (01/12/2026).** O mecanismo anti-conflito foi implementado como decidido: `horario_ocupado` com `UNIQUE (profissional_id, horario_ocupado)` em `age_consulta`, nulo fora de AGENDADA; tradução da violação em `409`; e lock pessimista de escrita só na busca para remarcar ou cancelar. Diferença: não há a entidade `Disponibilidade` nem as rotas `/disponibilidades`. A grade é fixa para todos os profissionais (segunda a sexta, 08:00 às 17:00, slots de 30 min) e fica em `ValidadorDeDisponibilidade`; por isso os testes de `Disponibilidade.gerarHorarios()` viraram testes da grade fixa. O teste das duas marcações concorrentes (uma `201` e uma `409`) roda só em H2; a repetição em PostgreSQL não foi feita. A Agenda também aceita marcar consulta num horário que já passou, o que nenhuma regra proíbe hoje.
 
+**Nota do PF (15/12/2026).** O mecanismo foi movido sem mudança para o `agenda-service` ([ADR-007](ADR-007-extracao-agenda.md)), com a tabela `age_consulta` no banco `agenda`. A verificação em PostgreSQL que faltava foi feita pela API: 20 marcações simultâneas do mesmo horário, em 5 rodadas, deram sempre uma `201` e 19 `409`. A existência do paciente e do profissional agora é conferida por HTTP no Cadastro, antes da gravação; a grade continua fixa.
+
 **Rastreia:** RF03, RF04, RF05, RF06, RN02, RN07, RNF06.
