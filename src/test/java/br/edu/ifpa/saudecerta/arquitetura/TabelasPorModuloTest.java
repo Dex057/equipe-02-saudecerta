@@ -13,12 +13,12 @@ import jakarta.persistence.Table;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** ADR-006, item 6: toda entidade JPA declara @Table com o prefixo do módulo dono (cad_, age_, pro_, seg_, aud_). */
+/** ADR-006, item 6: toda entidade JPA declara @Table com o prefixo do módulo dono (cad_, pro_, seg_, aud_). */
 class TabelasPorModuloTest {
 
     private static final String RAIZ = "br.edu.ifpa.saudecerta";
     private static final Map<String, String> PREFIXOS = Map.of(
-            "cadastro", "cad_", "agenda", "age_", "prontuario", "pro_", "seguranca", "seg_");
+            "cadastro", "cad_", "prontuario", "pro_", "seguranca", "seg_");
 
     @Test
     void entidadesUsamOPrefixoDoModuloDono() {

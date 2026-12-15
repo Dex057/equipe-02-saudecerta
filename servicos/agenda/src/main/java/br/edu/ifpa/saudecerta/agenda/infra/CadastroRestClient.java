@@ -38,6 +38,8 @@ public class CadastroRestClient implements CadastroPort {
             return resposta.ativo();
         } catch (HttpClientErrorException.NotFound exception) {
             return false;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden exception) {
+            return false;
         } catch (RestClientException exception) {
             throw new CadastroIndisponivelException(exception);
         }
