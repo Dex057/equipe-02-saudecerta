@@ -1,5 +1,6 @@
 package br.edu.ifpa.saudecerta.agenda;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -86,6 +87,12 @@ class AgendaApiRestTest {
     @MockBean
     private CadastroPort cadastro;
 
+    @Autowired
+    private br.edu.ifpa.saudecerta.agenda.application.AgendaService agenda;
+
+    @Autowired
+    private br.edu.ifpa.saudecerta.agenda.domain.ConsultaRepository consultas;
+
     @BeforeEach
     void limparEPrepararCadastros() {
         jdbc.update("DELETE FROM age_consulta");
@@ -126,6 +133,23 @@ class AgendaApiRestTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    void remarcacaoConflitanteFazRollbackECancelamentoLiberaHorario() throws Exception {
+        Long primeira = criar(HOJE.atTime(8, 0));
+        Long segunda = criar(HOJE.atTime(8, 30));
+
+        mockMvc.perform(patch("/api/consultas/" + primeira).contentType("application/json")
+                        .content("{\"dataHora\":\"2026-01-05T08:30:00\"}"))
+                .andExpect(status().isConflict());
+        assertEquals(HOJE.atTime(8, 0),
+                consultas.buscar(primeira).orElseThrow().getDataHora());
+
+        mockMvc.perform(patch("/api/consultas/" + segunda).contentType("application/json")
+                        .content("{\"status\":\"CANCELADA\"}"))
+                .andExpect(status().isOk());
+        criar(HOJE.atTime(8, 30));
     }
 
     @Test

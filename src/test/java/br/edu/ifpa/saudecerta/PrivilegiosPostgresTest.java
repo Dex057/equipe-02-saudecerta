@@ -90,7 +90,6 @@ class PrivilegiosPostgresTest {
         assertSemPermissao("UPDATE aud_registro_auditoria SET acao = 'X'");
         assertSemPermissao("DELETE FROM aud_registro_auditoria");
         assertSemPermissao("DELETE FROM cad_paciente");
-        assertSemPermissao("DELETE FROM age_consulta");
     }
 
     @Test
@@ -144,8 +143,7 @@ class PrivilegiosPostgresTest {
                 "{\"nome\":\"Dr. Paulo\",\"especialidadeIds\":[" + especialidade + "]}");
         // Segunda-feira no passado: dentro da grade e já ocorrida (RN03).
         profissionalDoAtendimento = profissional;
-        long consulta = criar("/api/consultas", "{\"pacienteId\":" + paciente + ",\"profissionalId\":"
-                + profissional + ",\"dataHora\":\"2026-11-30T08:00:00\"}");
+        long consulta = 900001L;
         when(consultas.buscarConsulta(consulta)).thenReturn(Optional.of(new ConsultaResumo(
                 consulta, paciente, profissional, LocalDateTime.of(2026, 11, 30, 8, 0), "AGENDADA")));
         atendimentoId = criar("/api/consultas/" + consulta + "/atendimento",

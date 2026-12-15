@@ -53,13 +53,10 @@ public class SegurancaConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers(POST, "/api/auth/login").permitAll()
                         .requestMatchers(GET, "/actuator/health").permitAll()
-                        // Rotas clinicas protegidas pela #44; Agenda ainda provisoria ate #41/#42.
                         .requestMatchers(POST, "/api/consultas/{id}/atendimento").hasRole(PROFISSIONAL)
                         .requestMatchers("/api/atendimentos/**", "/api/exames/**").hasRole(PROFISSIONAL)
                         .requestMatchers(GET, "/api/pacientes/{id}/prontuario")
                                 .hasAnyRole(PROFISSIONAL, Perfil.PACIENTE.name())
-                        // As rotas da Agenda no monolito saem na issue #41/#42.
-                        .requestMatchers("/api/consultas/**", "/api/profissionais/*/agenda").permitAll()
                         // Cadastro
                         .requestMatchers(GET, "/api/pacientes").hasAnyRole(RECEPCAO, PROFISSIONAL, ADMIN)
                         .requestMatchers(GET, "/api/pacientes/{id}").access(equipeOuPacienteProprio())
