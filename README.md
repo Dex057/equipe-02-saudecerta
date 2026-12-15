@@ -83,10 +83,10 @@ Login: `POST /api/auth/login` com `{"login": "admin", "senha": "..."}` devolve o
 ```
 cp .env.exemplo .env        # e troque todos os valores
 docker compose up -d --build
-docker compose ps           # api e db "healthy"
+docker compose ps           # api, agenda e db "healthy"
 ```
 
-A API fica em http://localhost:8080 (o banco não é exposto). O Flyway migra com o dono das tabelas, e a aplicação conecta com o papel `saudecerta_app`, que não pode alterar nem apagar registro clínico (ADR-006). Para zerar os dados: `docker compose down -v`.
+O monólito fica em http://localhost:8080 e o `agenda-service` em http://localhost:8081 (o banco não é exposto). O Flyway migra com o dono das tabelas, e a aplicação conecta com o papel `saudecerta_app`, que não pode alterar nem apagar registro clínico (ADR-006). Para zerar os dados: `docker compose down -v`.
 
 ### Demonstração
 
