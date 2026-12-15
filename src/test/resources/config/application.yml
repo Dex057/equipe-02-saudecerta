@@ -1,0 +1,4 @@
+# Carregado além do application.yml principal (classpath:/config tem precedência). Só para os testes.
+saudecerta:
+  jwt:
+    segredo: segredo-dos-testes-com-pelo-menos-32-bytes
