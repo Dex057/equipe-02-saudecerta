@@ -10,6 +10,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -75,6 +76,20 @@ class AgendaRestAdapterTest {
         servidor.expect(requestTo("http://localhost:8081/api/consultas/22/realizacao"))
                 .andRespond(withStatus(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY));
         assertThrows(RegraDeNegocioException.class, () -> adapter.marcarRealizada(22L));
+        servidor.verify();
+    }
+
+    @Test
+    void negativa403DaAgendaViraAccessDeniedException() {
+        servidor.expect(requestTo("http://localhost:8081/api/consultas/22"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(org.springframework.http.HttpStatus.FORBIDDEN));
+        servidor.expect(requestTo("http://localhost:8081/api/consultas/22/realizacao"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(org.springframework.http.HttpStatus.FORBIDDEN));
+
+        assertThrows(AccessDeniedException.class, () -> adapter.buscarConsulta(22L));
+        assertThrows(AccessDeniedException.class, () -> adapter.marcarRealizada(22L));
         servidor.verify();
     }
 

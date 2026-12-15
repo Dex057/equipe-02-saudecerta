@@ -9,6 +9,7 @@ import br.edu.ifpa.saudecerta.shared.excecoes.RegraDeNegocioException;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -70,6 +71,9 @@ public class AgendaRestAdapter implements ConsultaPort {
         }
         if (status == 422) {
             return new RegraDeNegocioException("A consulta não pode ser realizada.");
+        }
+        if (status == 403) {
+            return new AccessDeniedException("A Agenda negou o acesso à consulta.");
         }
         if (status >= 400 && status < 500) {
             return new AgendaRespostaException(status);
