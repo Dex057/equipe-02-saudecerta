@@ -31,4 +31,6 @@
 (−) Exige disciplina: sem ArchUnit, um `import` indevido desfaz a modularidade. **Mitigação:** testes de arquitetura rodando no build.
 **Quando reavaliar:** se um módulo precisar escalar sozinho ou ter ciclo de deploy próprio (candidatos: Prontuário, Agenda).
 
+**Nota do PF (14/12/2026).** A extração prevista aconteceu com a Agenda, que virou o `agenda-service` ([ADR-007](ADR-007-extracao-agenda.md)). O restante segue como monólito modular. A implantação passa a ter três contêineres (monólito, `agenda-service` e PostgreSQL), e a Agenda deixa de cair junto com o monólito, embora dependa dele para ler o Cadastro.
+
 **Rastreia:** RNF04, RNF05, E1 ([`visao.md`](../visao.md), seção 6).
