@@ -2,7 +2,7 @@
 package br.edu.ifpa.saudecerta.prontuario.application;
 
 import java.time.Instant;
-import java.util.NoSuchElementException;
+import br.edu.ifpa.saudecerta.shared.excecoes.RecursoNaoEncontradoException;
 import java.util.Objects;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -38,24 +38,24 @@ public class AlterarStatusExameService {
 
         if (exameId == null || exameId <= 0) {
             throw new IllegalArgumentException(
-                "Exame invalido."
+                "Exame inválido."
             );
         }
 
         if (usuarioId != null && usuarioId <= 0) {
             throw new IllegalArgumentException(
-                "Usuario invalido."
+                "Usuário inválido."
             );
         }
 
         Objects.requireNonNull(
-            novoStatus, "Novo status obrigatorio."
+            novoStatus, "Novo status obrigatório."
         );
 
         SolicitacaoDeExame exame = exameRepository
             .buscarPorId(exameId)
-            .orElseThrow(() -> new NoSuchElementException(
-                "Exame nao encontrado."
+            .orElseThrow(() -> new RecursoNaoEncontradoException(
+                "Exame não encontrado."
             ));
 
         StatusExame statusAnterior = exame.getStatus();
@@ -64,7 +64,7 @@ public class AlterarStatusExameService {
             case REALIZADO -> exame.marcarRealizado();
             case CANCELADO -> exame.cancelar();
             case SOLICITADO -> throw new RegraDeNegocioException(
-                "Transicao de status invalida."
+                "Transição de status inválida."
             );
         }
 
@@ -76,7 +76,7 @@ public class AlterarStatusExameService {
 
         if (!atualizado) {
             throw new RegraDeNegocioException(
-                "O status do exame foi alterado por outra operacao."
+                "O status do exame foi alterado por outra operação."
             );
         }
 
