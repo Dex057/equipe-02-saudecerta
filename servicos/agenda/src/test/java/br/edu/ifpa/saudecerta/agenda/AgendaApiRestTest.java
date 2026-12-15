@@ -11,6 +11,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 
 import br.edu.ifpa.saudecerta.agenda.application.CadastroPort;
+import br.edu.ifpa.saudecerta.componentes.jwt.Perfil;
+import br.edu.ifpa.saudecerta.componentes.jwt.SegurancaJwt;
+import br.edu.ifpa.saudecerta.componentes.jwt.UsuarioAutenticado;
 import br.edu.ifpa.saudecerta.shared.excecoes.CadastroIndisponivelException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
@@ -37,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.http.HttpHeaders;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -70,6 +74,9 @@ class AgendaApiRestTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private SegurancaJwt jwt;
+
     @MockBean
     private CadastroPort cadastro;
 
@@ -77,7 +84,9 @@ class AgendaApiRestTest {
     void limparEPrepararCadastros() {
         jdbc.update("DELETE FROM age_consulta");
         when(cadastro.pacienteAtivo(1L, null)).thenReturn(true);
+        when(cadastro.pacienteAtivo(2L, null)).thenReturn(true);
         when(cadastro.profissionalAtivo(10L, null)).thenReturn(true);
+        when(cadastro.profissionalAtivo(11L, null)).thenReturn(true);
     }
 
     @Test
@@ -205,6 +214,65 @@ class AgendaApiRestTest {
         mockMvc.perform(get("/api/profissionais/10/agenda").param("data", HOJE.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("2026-01-05T08:30:00"));
+    }
+
+    @Test
+    void pacienteListaESConsultaSomenteAsPropriasConsultas() throws Exception {
+        Long propria = criar(HOJE.atTime(8, 0));
+        MvcResult outra = mockMvc.perform(post("/api/consultas").contentType("application/json")
+                        .content(corpo(2, 10, HOJE.atTime(8, 30))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long outraId = objectMapper.readTree(outra.getResponse().getContentAsString()).get("id").asLong();
+        String tokenPacienteUm = token(new UsuarioAutenticado(101L, Perfil.PACIENTE, 1L));
+
+        mockMvc.perform(get("/api/consultas")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenPacienteUm))
+                        .param("data", HOJE.toString())
+                        .param("profissionalId", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(propria));
+
+        mockMvc.perform(get("/api/consultas/" + propria)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenPacienteUm)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/consultas/" + outraId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenPacienteUm)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void profissionalSoPodeMarcarRealizadaConsultaVinculadaAoSeuPerfil() throws Exception {
+        Long propria = criar(HOJE.atTime(8, 0));
+        MvcResult outra = mockMvc.perform(post("/api/consultas").contentType("application/json")
+                        .content(corpo(1, 11, HOJE.atTime(8, 30))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long outraId = objectMapper.readTree(outra.getResponse().getContentAsString()).get("id").asLong();
+        String tokenProfissionalDez = token(new UsuarioAutenticado(201L, Perfil.PROFISSIONAL, 10L));
+        String tokenProfissionalOnze = token(new UsuarioAutenticado(202L, Perfil.PROFISSIONAL, 11L));
+
+        mockMvc.perform(post("/api/consultas/" + propria + "/realizacao")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenProfissionalDez)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REALIZADA"));
+        mockMvc.perform(post("/api/consultas/" + outraId + "/realizacao")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenProfissionalDez)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/consultas/" + outraId + "/realizacao")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(tokenProfissionalOnze)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REALIZADA"));
+    }
+
+    private String token(UsuarioAutenticado usuario) {
+        return jwt.emitir(usuario).token();
+    }
+
+    private static String bearer(String token) {
+        return "Bearer " + token;
     }
 
     private Long criar(LocalDateTime dataHora) throws Exception {

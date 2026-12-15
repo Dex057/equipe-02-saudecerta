@@ -12,6 +12,8 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -71,16 +73,18 @@ public class AgendaController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
             @RequestParam @Positive Long profissionalId,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
-        java.util.Optional<UsuarioAutenticado> atual = UsuarioAutenticado.atual();
+        Optional<UsuarioAutenticado> atual = UsuarioAutenticado.atual();
         if (atual.filter(usuario -> usuario.perfil() == Perfil.PROFISSIONAL)
-                .filter(usuario -> !java.util.Objects.equals(usuario.vinculoId(), profissionalId))
+                .filter(usuario -> !Objects.equals(usuario.vinculoId(), profissionalId))
                 .isPresent()) {
             throw new AccessDeniedException("Profissional não autorizado para esta agenda.");
         }
-        Long pacienteId = atual.filter(usuario -> usuario.perfil() == Perfil.PACIENTE)
-                .map(UsuarioAutenticado::vinculoId)
-                .orElse(null);
-        return agenda.buscar(data, profissionalId, authorization, pacienteId);
+        Optional<UsuarioAutenticado> paciente = atual.filter(usuario -> usuario.perfil() == Perfil.PACIENTE);
+        if (paciente.isPresent()) {
+            return agenda.buscar(data, profissionalId, authorization,
+                    paciente.map(UsuarioAutenticado::vinculoId).orElse(null));
+        }
+        return agenda.buscar(data, profissionalId, authorization);
     }
 
     @GetMapping("/consultas/{id}")
@@ -89,11 +93,11 @@ public class AgendaController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Consulta não encontrada."));
         UsuarioAutenticado.atual().ifPresent(usuario -> {
             if (usuario.perfil() == Perfil.PACIENTE
-                    && !java.util.Objects.equals(usuario.vinculoId(), consulta.pacienteId())) {
+                    && !Objects.equals(usuario.vinculoId(), consulta.pacienteId())) {
                 throw new AccessDeniedException("Paciente não autorizado para esta consulta.");
             }
             if (usuario.perfil() == Perfil.PROFISSIONAL
-                    && !java.util.Objects.equals(usuario.vinculoId(), consulta.profissionalId())) {
+                    && !Objects.equals(usuario.vinculoId(), consulta.profissionalId())) {
                 throw new AccessDeniedException("Profissional não autorizado para esta consulta.");
             }
         });
@@ -102,6 +106,14 @@ public class AgendaController {
 
     @PostMapping("/consultas/{id}/realizacao")
     public ConsultaResumo marcarRealizada(@PathVariable @Positive Long id) {
+        ConsultaResumo consulta = agenda.buscarConsulta(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Consulta não encontrada."));
+        UsuarioAutenticado.atual()
+                .filter(usuario -> usuario.perfil() == Perfil.PROFISSIONAL)
+                .filter(usuario -> !Objects.equals(usuario.vinculoId(), consulta.profissionalId()))
+                .ifPresent(usuario -> {
+                    throw new AccessDeniedException("Profissional não autorizado para esta consulta.");
+                });
         return agenda.marcarRealizada(id);
     }
 }

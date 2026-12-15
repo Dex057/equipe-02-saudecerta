@@ -69,4 +69,16 @@ class CadastroRestClientTest {
         assertThrows(CadastroIndisponivelException.class, () -> cadastro.pacienteAtivo(1L, null));
         server.verify();
     }
+
+    @Test
+    void cadastro401Ou403NaoViraIndisponibilidade() {
+        server.expect(requestTo("http://cadastro.test/api/profissionais/10"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+        server.expect(requestTo("http://cadastro.test/api/profissionais/11"))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertFalse(cadastro.profissionalAtivo(10L, "Bearer paciente"));
+        assertFalse(cadastro.profissionalAtivo(11L, "Bearer paciente"));
+        server.verify();
+    }
 }
