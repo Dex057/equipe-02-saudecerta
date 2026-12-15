@@ -1,21 +1,28 @@
-# SaúdeCerta: demonstração da API do E3, na ordem do fluxo.
-# Formato do REST Client do VS Code (extensão humao.rest-client): "Send Request" em cada bloco.
-# Suba a API antes com SAUDECERTA_JWT_SEGREDO e SAUDECERTA_ADMIN_SENHA definidas e ./mvnw spring-boot:run. O banco é H2 em memória: reiniciar a API zera os dados.
-# PF: Cadastro, Auditoria e Usuários exigem token (passo 0). Agenda e Prontuário ainda aceitam X-Usuario-Id
-# até as issues #42 e #44 (ver nota do PF no ADR-004).
+# SaúdeCerta: demonstração do Projeto Final, na ordem do fluxo (monólito na 8080, agenda-service na 8081).
+# Formato do REST Client do VS Code (extensão humao.rest-client): "Send Request" em cada bloco, de cima para baixo.
+# Suba antes com: docker compose up -d --build   (e ponha abaixo a SAUDECERTA_ADMIN_SENHA do seu .env)
+# Para repetir do zero: docker compose down -v && docker compose up -d
+# O número depois da seta é o status esperado.
 
 @base = http://localhost:8080/api
-@usuario = 7
+@agenda = http://localhost:8081/api
 @senhaAdmin = troque-pela-SAUDECERTA_ADMIN_SENHA
+@senhaDemo = senha-so-da-demo
 
-### 0. Login do administrador inicial (RF11). O token vale 8 h.
+### 0. Os dois serviços no ar -> 200
+GET http://localhost:8080/actuator/health
+
+### -> 200
+GET http://localhost:8081/actuator/health
+
+### 1. Login do administrador inicial (RF11). O token vale 8 h. -> 200
 # @name admin
 POST {{base}}/auth/login
 Content-Type: application/json
 
 {"login": "admin", "senha": "{{senhaAdmin}}"}
 
-### 1. Especialidade
+### 2. Especialidade -> 201
 # @name especialidade
 POST {{base}}/especialidades
 Authorization: Bearer {{admin.response.body.$.token}}
@@ -23,7 +30,7 @@ Content-Type: application/json
 
 {"nome": "Clínica Geral"}
 
-### 2. Paciente (RF01). CPF com dígitos verificadores válidos.
+### 3. Paciente (RF01). CPF com dígitos verificadores válidos. -> 201
 # @name paciente
 POST {{base}}/pacientes
 Authorization: Bearer {{admin.response.body.$.token}}
@@ -31,145 +38,246 @@ Content-Type: application/json
 
 {"nome": "Ana Souza", "cpf": "529.982.247-25", "dataNascimento": "1990-05-10", "telefone": "91988887777"}
 
-### 3. Mesmo CPF de novo: 409 (RN01)
+### 4. Mesmo CPF de novo (RN01) -> 409
 POST {{base}}/pacientes
 Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Ana S.", "cpf": "52998224725", "dataNascimento": "1990-05-10"}
 
-### 4. Busca por prefixo do nome, paginada (RNF03)
+### 5. Busca por prefixo do nome, paginada (RNF03) -> 200
 GET {{base}}/pacientes?nome=ana&page=0&size=20
 Authorization: Bearer {{admin.response.body.$.token}}
 
-### 5. Profissional (RF02)
-# @name profissional
+### 6. Dois profissionais (RF02) -> 201
+# @name paulo
 POST {{base}}/profissionais
 Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Dr. Paulo Lima", "especialidadeIds": [{{especialidade.response.body.$.id}}]}
 
-### Paciente e profissional por id: as duas leituras que o agenda-service faz no Cadastro (PF, #38)
-GET {{base}}/pacientes/{{paciente.response.body.$.id}}
+### -> 201
+# @name rita
+POST {{base}}/profissionais
 Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
 
-###
-GET {{base}}/profissionais/{{profissional.response.body.$.id}}
+{"nome": "Dra. Rita Melo", "especialidadeIds": [{{especialidade.response.body.$.id}}]}
+
+### 7. Um usuário por perfil (RF15). Profissional e paciente apontam para o próprio cadastro. -> 201
+# @name usuarioRecepcao
+POST {{base}}/usuarios
 Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
 
-### 6. Horários livres do profissional num dia (RF03). Grade fixa: seg a sex, 08:00 às 17:00, 30 min.
-GET {{base}}/profissionais/{{profissional.response.body.$.id}}/agenda?data=2026-11-30
+{"login": "recepcao", "senha": "{{senhaDemo}}", "perfil": "RECEPCAO"}
 
-### 7. Marca consulta (RF04). Data já ocorrida para o atendimento do passo 11 ser aceito (RN03).
+### -> 201
+POST {{base}}/usuarios
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
+
+{"login": "paulo", "senha": "{{senhaDemo}}", "perfil": "PROFISSIONAL", "vinculoId": {{paulo.response.body.$.id}}}
+
+### -> 201
+POST {{base}}/usuarios
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
+
+{"login": "rita", "senha": "{{senhaDemo}}", "perfil": "PROFISSIONAL", "vinculoId": {{rita.response.body.$.id}}}
+
+### -> 201
+POST {{base}}/usuarios
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
+
+{"login": "ana", "senha": "{{senhaDemo}}", "perfil": "PACIENTE", "vinculoId": {{paciente.response.body.$.id}}}
+
+### 8. Login de cada um -> 200
+# @name recepcao
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"login": "recepcao", "senha": "{{senhaDemo}}"}
+
+### -> 200
+# @name loginPaulo
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"login": "paulo", "senha": "{{senhaDemo}}"}
+
+### -> 200
+# @name loginRita
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"login": "rita", "senha": "{{senhaDemo}}"}
+
+### -> 200
+# @name loginAna
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"login": "ana", "senha": "{{senhaDemo}}"}
+
+### 9. Recepção vê os horários livres, no agenda-service com o token do monólito (RF03). Seg a sex, 08:00 às 17:00. -> 200
+GET {{agenda}}/profissionais/{{paulo.response.body.$.id}}/agenda?data=2026-11-30
+Authorization: Bearer {{recepcao.response.body.$.token}}
+
+### 10. Recepção marca a consulta (RF04). A Agenda confere paciente e profissional no Cadastro por HTTP. -> 201
+# Data já ocorrida, para o atendimento do passo 14 ser aceito (RN03).
 # @name consulta
-POST {{base}}/consultas
+POST {{agenda}}/consultas
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
 
-{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{paulo.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
 
-### 8. Mesmo profissional e mesmo horário: 409 (RN02, ADR-005)
-POST {{base}}/consultas
+### 11. Mesmo profissional e mesmo horário (RF06, RN02, ADR-005) -> 409
+POST {{agenda}}/consultas
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
 
-{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{paulo.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
 
-### 9. Horário fora da grade: 422
-POST {{base}}/consultas
+### 12. Horário fora da grade -> 422
+POST {{agenda}}/consultas
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
 
-{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:10:00"}
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{paulo.response.body.$.id}}, "dataHora": "2026-11-30T08:10:00"}
 
-### 10. Segunda consulta, remarcada e depois cancelada (RF05, RN07)
+### 13. Outra consulta: marca, remarca e cancela (RF05, RN07) -> 201
 # @name outra
-POST {{base}}/consultas
+POST {{agenda}}/consultas
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
 
-{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-12-07T09:00:00"}
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{paulo.response.body.$.id}}, "dataHora": "2026-12-07T09:00:00"}
 
-###
-PATCH {{base}}/consultas/{{outra.response.body.$.id}}
+### -> 200
+PATCH {{agenda}}/consultas/{{outra.response.body.$.id}}
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
 
 {"dataHora": "2026-12-07T10:00:00"}
 
-###
-PATCH {{base}}/consultas/{{outra.response.body.$.id}}
+### -> 200
+PATCH {{agenda}}/consultas/{{outra.response.body.$.id}}
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
 
 {"status": "CANCELADA"}
 
-### 11. Registra o atendimento da consulta do passo 7 (RF07). A consulta passa a REALIZADA.
+### 14. Dr. Paulo registra o atendimento no monólito (RF07), que avisa a Agenda por último (ADR-007) -> 201
 # @name atendimento
 POST {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
 
 {"queixa": "Dor de cabeça há três dias", "evolucao": "Estável, sem febre", "conduta": "Repouso e hidratação"}
 
-### 12. Segundo atendimento para a mesma consulta: 422
+### No agenda-service, a consulta passou a REALIZADA -> 200
+GET {{agenda}}/consultas/{{consulta.response.body.$.id}}
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
+
+### 15. Segundo atendimento para a mesma consulta -> 422
 POST {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
 
 {"queixa": "x", "evolucao": "y", "conduta": "z"}
 
-### 13. Prontuário somente-anexação (RN05): não existe rota para alterar o atendimento, 405
-PUT {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+### 16. Consulta futura: marca -> 201
+# @name futura
+POST {{agenda}}/consultas
+Authorization: Bearer {{recepcao.response.body.$.token}}
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{paulo.response.body.$.id}}, "dataHora": "2027-03-01T08:00:00"}
+
+### ... e não pode ser atendida antes da data (RN03). O atendimento já gravado é desfeito. -> 422
+POST {{base}}/consultas/{{futura.response.body.$.id}}/atendimento
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
+Content-Type: application/json
+
+{"queixa": "x", "evolucao": "y", "conduta": "z"}
+
+### 17. Prontuário somente-anexação (RN05): não existe rota para alterar o atendimento -> 405
+PUT {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
+Content-Type: application/json
 
 {"queixa": "alterada", "evolucao": "alterada", "conduta": "alterada"}
 
-### 14. A correção entra como complemento, um registro novo (RN05)
+### 18. A correção entra como complemento, um registro novo (RN05) -> 201
 POST {{base}}/atendimentos/{{atendimento.response.body.$.id}}/complementos
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
 
 {"texto": "Retorno em 7 dias se a dor persistir."}
 
-### 15. Histórico do prontuário do paciente (RF10). Gera auditoria de leitura.
+### 19. Histórico (RF10), aberto pelo profissional. Gera auditoria de leitura, assíncrona (ADR-002). -> 200
 GET {{base}}/pacientes/{{paciente.response.body.$.id}}/prontuario?page=0
-X-Usuario-Id: {{usuario}}
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
 
-### 16. Trilha de auditoria do paciente (RF12): escritas do passo 11 e 14 e a leitura do passo 15
+### 20. Quem não pode, não entra (RF11, RN06, RNF01). Sem token -> 401
+GET {{base}}/pacientes/{{paciente.response.body.$.id}}
+
+### Paciente tenta marcar consulta -> 403
+POST {{agenda}}/consultas
+Authorization: Bearer {{loginAna.response.body.$.token}}
+Content-Type: application/json
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{paulo.response.body.$.id}}, "dataHora": "2026-11-30T09:00:00"}
+
+### Paciente vê as próprias consultas (RF14) -> 200
+GET {{agenda}}/consultas?data=2026-11-30&profissionalId={{paulo.response.body.$.id}}
+Authorization: Bearer {{loginAna.response.body.$.token}}
+
+### Dra. Rita tenta marcar como realizada a consulta do Dr. Paulo -> 403
+POST {{agenda}}/consultas/{{futura.response.body.$.id}}/realizacao
+Authorization: Bearer {{loginRita.response.body.$.token}}
+
+### Recepção tenta abrir o prontuário -> 403
+GET {{base}}/pacientes/{{paciente.response.body.$.id}}/prontuario?page=0
+Authorization: Bearer {{recepcao.response.body.$.token}}
+
+### Recepção tenta ver a auditoria -> 403
+GET {{base}}/auditoria
+Authorization: Bearer {{recepcao.response.body.$.token}}
+
+### 21. Trilha de auditoria (RF12): as escritas dos passos 14 e 18, a leitura do 19 -> 200
 GET {{base}}/auditoria?pacienteId={{paciente.response.body.$.id}}
 Authorization: Bearer {{admin.response.body.$.token}}
 
-### 17. Erros de borda: rota inexistente 404, parâmetro inválido 400
-GET {{base}}/naoexiste
+### ... e as negativas do passo 20 no monólito (ACESSO_NEGADO) -> 200
+GET {{base}}/auditoria
+Authorization: Bearer {{admin.response.body.$.token}}
 
-###
-GET {{base}}/profissionais/0/agenda?data=2026-11-30
+### 22. O último administrador ativo não pode ser desativado -> 200
+# @name usuarios
+GET {{base}}/usuarios
+Authorization: Bearer {{admin.response.body.$.token}}
 
-### PF: agenda-service independente (porta 8081; Cadastro continua na porta 8080)
-# Inicie com ./mvnw -f servicos/agenda/pom.xml spring-boot:run.
-# O serviço consulta paciente e profissional no Cadastro por HTTP.
-@agendaBase = http://localhost:8081/api
-
-###
-GET http://localhost:8081/actuator/health
-
-### Marca consulta no agenda-service usando os registros criados acima
-# @name consultaAgenda
-POST {{agendaBase}}/consultas
+### -> 422
+PATCH {{base}}/usuarios/{{usuarios.response.body.$[0].id}}/status
+Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
-{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
+{"ativo": false}
 
-### Consulta por id
-GET {{agendaBase}}/consultas/{{consultaAgenda.response.body.$.id}}
+### 23. Agenda fora do ar (RNF04). Antes, no terminal: docker compose stop agenda
+# O Prontuário responde o erro em até 2 s, sem gravar nada. -> 503
+POST {{base}}/consultas/{{futura.response.body.$.id}}/atendimento
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
+Content-Type: application/json
 
-### Agenda diária do profissional
-GET {{agendaBase}}/consultas?data=2026-11-30&profissionalId={{profissional.response.body.$.id}}
+{"queixa": "x", "evolucao": "y", "conduta": "z"}
 
-### Horários livres do profissional
-GET {{agendaBase}}/profissionais/{{profissional.response.body.$.id}}/agenda?data=2026-11-30
-
-### Realização idempotente: ambas as chamadas respondem 200 com status REALIZADA
-POST {{agendaBase}}/consultas/{{consultaAgenda.response.body.$.id}}/realizacao
-
-###
-POST {{agendaBase}}/consultas/{{consultaAgenda.response.body.$.id}}/realizacao
-
-### Cadastro indisponível: com SAUDECERTA_CADASTRO_URL apontando para serviço parado, retorna 503
+### O histórico continua disponível com a Agenda parada -> 200
+# Depois, no terminal: docker compose start agenda
+GET {{base}}/pacientes/{{paciente.response.body.$.id}}/prontuario?page=0
+Authorization: Bearer {{loginPaulo.response.body.$.token}}
