@@ -92,6 +92,25 @@ class ProntuarioSegurancaRestTest {
     }
 
     @Test
+    @Transactional
+    void profissionalNaoRegistraAtendimentoNaConsultaDeOutro() throws Exception {
+        Long consulta = 778831L;
+        when(consultas.buscarConsulta(consulta)).thenReturn(Optional.of(new ConsultaResumo(
+                consulta, 778832L, 17L, LocalDateTime.of(2026, 12, 1, 9, 0), "AGENDADA")));
+
+        mvc.perform(post("/api/consultas/" + consulta + "/atendimento")
+                        .with(ComoUsuario.como(Perfil.PROFISSIONAL, 18L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"queixa\":\"Dor\",\"evolucao\":\"Estavel\",\"conduta\":\"Repouso\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACESSO_NEGADO"));
+
+        assertThat(atendimentos.existePorConsultaId(consulta)).isFalse();
+        verify(consultas, never()).marcarRealizada(anyLong());
+
+    }
+
+    @Test
     void recepcaoNaoRegistraEAdminNaoAlteraExame() throws Exception {
         mvc.perform(post("/api/consultas/778899/atendimento")
                         .with(ComoUsuario.como(Perfil.RECEPCAO, null))

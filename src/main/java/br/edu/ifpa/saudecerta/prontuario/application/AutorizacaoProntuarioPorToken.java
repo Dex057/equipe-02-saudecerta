@@ -9,7 +9,7 @@ import java.util.Objects;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
-/** Autorizacao de casos de uso clinicos com identidade validada pelo JWT (RF11, RN06). */
+/** Autorização de casos de uso clínicos com identidade validada pelo JWT (RF11, RN06). */
 @Component
 public class AutorizacaoProntuarioPorToken implements AutorizacaoProntuario {
 
@@ -23,7 +23,9 @@ public class AutorizacaoProntuarioPorToken implements AutorizacaoProntuario {
 
     @Override
     public Long exigirUsuarioAutorizadoParaRegistrarAtendimento(Long consultaId) {
-        return exigirProfissional().usuarioId();
+        UsuarioAutenticado usuario = exigirProfissional();
+        exigirProfissionalDaConsulta(usuario, consultaId);
+        return usuario.usuarioId();
     }
 
     @Override
@@ -38,35 +40,39 @@ public class AutorizacaoProntuarioPorToken implements AutorizacaoProntuario {
                 (usuario.perfil() == Perfil.PACIENTE && Objects.equals(usuario.vinculoId(), pacienteId))) {
             return usuario.usuarioId();
         }
-        throw new AccessDeniedException("Sem permissao para consultar este prontuario.");
+        throw new AccessDeniedException("Sem permissão para consultar este prontuário.");
     }
 
     @Override
     public ProfissionalAutorizado exigirProfissionalAutorizadoParaComplementarAtendimento(Long atendimentoId) {
         UsuarioAutenticado usuario = exigirProfissional();
         var atendimento = atendimentos.buscarPorId(atendimentoId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Atendimento nao encontrado."));
-        var consulta = consultas.buscarConsulta(atendimento.getConsultaId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Consulta nao encontrada."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Atendimento não encontrado."));
+        exigirProfissionalDaConsulta(usuario, atendimento.getConsultaId());
+        return new ProfissionalAutorizado(usuario.vinculoId(), usuario.usuarioId());
+    }
+
+    private void exigirProfissionalDaConsulta(UsuarioAutenticado usuario, Long consultaId) {
+        var consulta = consultas.buscarConsulta(consultaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Consulta não encontrada."));
         if (consulta.profissionalId() == null || consulta.profissionalId() <= 0) {
-            throw new RegraDeNegocioException("Consulta sem profissional valido.");
+            throw new RegraDeNegocioException("Consulta sem profissional válido.");
         }
         if (!Objects.equals(usuario.vinculoId(), consulta.profissionalId())) {
-            throw new AccessDeniedException("Somente o profissional da consulta pode complementar.");
+            throw new AccessDeniedException("Somente o profissional da consulta pode realizar esta operação.");
         }
-        return new ProfissionalAutorizado(usuario.vinculoId(), usuario.usuarioId());
     }
 
     private static UsuarioAutenticado exigirProfissional() {
         UsuarioAutenticado usuario = usuarioAtual();
         if (usuario.perfil() != Perfil.PROFISSIONAL || usuario.vinculoId() == null) {
-            throw new AccessDeniedException("Esta operacao exige perfil profissional vinculado.");
+            throw new AccessDeniedException("Esta operação exige perfil profissional vinculado.");
         }
         return usuario;
     }
 
     private static UsuarioAutenticado usuarioAtual() {
         return UsuarioAutenticado.atual()
-                .orElseThrow(() -> new AccessDeniedException("Autenticacao obrigatoria."));
+                .orElseThrow(() -> new AccessDeniedException("Autenticação obrigatória."));
     }
 }

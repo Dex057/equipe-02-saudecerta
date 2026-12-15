@@ -35,8 +35,22 @@ class AutorizacaoProntuarioPorTokenTest {
     @Test
     void profissionalPodeRegistrarEAjustarExameComIdDoJwt() {
         autenticar(Perfil.PROFISSIONAL, 901L, 17L);
+        when(consultas.buscarConsulta(80L)).thenReturn(Optional.of(new ConsultaResumo(
+                80L, 55L, 17L, LocalDateTime.of(2026, 12, 1, 9, 0), "AGENDADA")));
         assertEquals(Long.valueOf(901L), autorizacao.exigirUsuarioAutorizadoParaRegistrarAtendimento(80L));
         assertEquals(Long.valueOf(901L), autorizacao.exigirUsuarioAutorizadoParaAlterarExame(91L));
+    }
+
+    @Test
+    void profissional18NaoRegistraConsultaDoProfissional17() {
+        when(consultas.buscarConsulta(80L)).thenReturn(Optional.of(new ConsultaResumo(
+                80L, 55L, 17L, LocalDateTime.of(2026, 12, 1, 9, 0), "AGENDADA")));
+        autenticar(Perfil.PROFISSIONAL, 902L, 18L);
+
+        assertThrows(AccessDeniedException.class,
+                () -> autorizacao.exigirUsuarioAutorizadoParaRegistrarAtendimento(80L));
+        verify(consultas).buscarConsulta(80L);
+        verifyNoInteractions(atendimentos);
     }
 
     @Test
