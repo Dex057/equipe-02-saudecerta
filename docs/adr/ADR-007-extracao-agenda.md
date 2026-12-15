@@ -48,4 +48,6 @@ C fica 6 pontos atrás de A porque perde no critério que o PF avalia diretament
 
 **Quando reavaliar:** se a dependência nos dois sentidos derrubar a agenda com frequência (gatilho para a cópia local por eventos), se a inconsistência de `marcarRealizada` aparecer na prática (gatilho para outbox), ou se o Prontuário precisar de ciclo de deploy próprio.
 
+**Nota do PF (15/12/2026).** Implementada como decidido, com uma diferença em relação ao ADR-004: as negativas de acesso (`403`) em chamadas diretas ao `agenda-service` não viram `AcessoNegado`, porque a trilha de auditoria fica no monólito e o serviço não publica eventos para fora. As rotas da Agenda não têm conteúdo clínico, então a lacuna foi aceita. As negativas do monólito continuam registradas, inclusive quando é a Agenda que responde `403` ao Prontuário (um profissional tentando atender a consulta de outro). Os timeouts de 2 s valem para conexão e leitura; quando o contêiner vizinho está parado, a resolução do nome pode somar alguns segundos na primeira chamada (medido: 5 s na primeira, menos de 0,1 s nas seguintes).
+
 **Rastreia:** RNF05, RNF04, RNF03, RF04, RF05, RF06, RF07, RN03, RF11.
