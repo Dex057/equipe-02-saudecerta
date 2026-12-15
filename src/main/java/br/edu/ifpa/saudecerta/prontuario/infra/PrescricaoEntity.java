@@ -35,7 +35,7 @@ public class PrescricaoEntity {
 
         if (atendimentoId == null || atendimentoId <= 0) {
             throw new IllegalArgumentException(
-                "Atendimento invalido.");
+                "Atendimento inválido.");
         }
 
         this.atendimentoId = atendimentoId;

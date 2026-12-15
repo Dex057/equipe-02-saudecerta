@@ -54,6 +54,11 @@ class UsuarioJpaAdapter implements UsuarioRepository {
     }
 
     @Override
+    public int contarAtivosTravando(Perfil perfil) {
+        return jpa.findByPerfilAndAtivoTrueOrderById(perfil).size();
+    }
+
+    @Override
     public List<Usuario> listar() {
         return jpa.findAllByOrderByLoginAsc().stream().map(UsuarioJpaAdapter::paraDominio).toList();
     }

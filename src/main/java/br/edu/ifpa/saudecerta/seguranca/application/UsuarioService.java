@@ -45,11 +45,19 @@ public class UsuarioService {
         return usuarios.listar().stream().map(UsuarioView::de).toList();
     }
 
-    /** Desativar impede novos logins; token já emitido vale até vencer (ADR-004, risco aceito). */
+    /**
+     * Desativar impede novos logins; token já emitido vale até vencer (ADR-004, risco aceito).
+     * O último administrador ativo não pode sair: ninguém mais conseguiria criar nem reativar usuários.
+     */
     @Transactional
     public UsuarioView definirAtivo(Long id, boolean ativo) {
         Usuario usuario = usuarios.buscarPorId(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário " + id + " não encontrado."));
+        // A trava impede que dois administradores se desativem ao mesmo tempo.
+        if (!ativo && usuario.ativo() && usuario.perfil() == Perfil.ADMIN
+                && usuarios.contarAtivosTravando(Perfil.ADMIN) <= 1) {
+            throw new RegraDeNegocioException("O último administrador ativo não pode ser desativado.");
+        }
         usuarios.definirAtivo(id, ativo);
         usuario.definirAtivo(ativo);
         return UsuarioView.de(usuario);

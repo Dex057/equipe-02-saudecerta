@@ -18,5 +18,8 @@ public interface UsuarioRepository {
 
     boolean existeComPerfil(Perfil perfil);
 
+    /** Conta os ativos do perfil e trava essas linhas até o fim da transação. */
+    int contarAtivosTravando(Perfil perfil);
+
     List<Usuario> listar();
 }

@@ -2,10 +2,17 @@ package br.edu.ifpa.saudecerta;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.edu.ifpa.saudecerta.prontuario.application.AlterarStatusExameService;
+import br.edu.ifpa.saudecerta.prontuario.application.ConsultaPort;
+import br.edu.ifpa.saudecerta.prontuario.application.ConsultaResumo;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import static org.mockito.Mockito.when;
 import br.edu.ifpa.saudecerta.prontuario.domain.SolicitacaoDeExame;
 import br.edu.ifpa.saudecerta.prontuario.domain.SolicitacaoDeExameRepository;
 import br.edu.ifpa.saudecerta.prontuario.domain.StatusExame;
@@ -56,6 +63,7 @@ class PrivilegiosPostgresTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired SolicitacaoDeExameRepository exames;
     @Autowired AlterarStatusExameService alterarStatus;
+    @MockBean ConsultaPort consultas;
 
     private static Long atendimentoId;
 
@@ -106,6 +114,16 @@ class PrivilegiosPostgresTest {
                 .isEqualTo("REALIZADO");
     }
 
+    /** A trava do último administrador (SELECT FOR UPDATE) precisa funcionar só com UPDATE na coluna ativo. */
+    @Test
+    void ultimoAdministradorERecusadoComOUsuarioRestrito() throws Exception {
+        long admin = jdbc.queryForObject("SELECT id FROM seg_usuario WHERE login = 'admin'", Long.class);
+        mvc.perform(patch("/api/usuarios/" + admin + "/status").with(ComoUsuario.admin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":false}"))
+                .andExpect(status().isUnprocessableEntity());
+        assertSemPermissao("UPDATE seg_usuario SET perfil = 'ADMIN'");
+    }
+
     private void assertSemPermissao(String sql) {
         assertThatThrownBy(() -> jdbc.update(sql))
                 .hasRootCauseInstanceOf(SQLException.class)
@@ -125,6 +143,8 @@ class PrivilegiosPostgresTest {
         // Segunda-feira no passado: dentro da grade e já ocorrida (RN03).
         long consulta = criar("/api/consultas", "{\"pacienteId\":" + paciente + ",\"profissionalId\":"
                 + profissional + ",\"dataHora\":\"2026-11-30T08:00:00\"}");
+        when(consultas.buscarConsulta(consulta)).thenReturn(Optional.of(new ConsultaResumo(
+                consulta, paciente, profissional, LocalDateTime.of(2026, 11, 30, 8, 0), "AGENDADA")));
         atendimentoId = criar("/api/consultas/" + consulta + "/atendimento",
                 "{\"queixa\":\"dor de cabeca\",\"evolucao\":\"estavel\",\"conduta\":\"repouso\"}");
         return atendimentoId;
