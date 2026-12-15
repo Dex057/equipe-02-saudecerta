@@ -43,12 +43,12 @@ public class ComplementoEntity {
 
         if (atendimentoId == null || atendimentoId <= 0) {
             throw new IllegalArgumentException(
-                "Atendimento invalido.");
+                "Atendimento inválido.");
         }
 
         if (profissionalId == null || profissionalId <= 0) {
             throw new IllegalArgumentException(
-                "Profissional invalido.");
+                "Profissional inválido.");
         }
 
         if (texto == null || texto.isBlank()) {

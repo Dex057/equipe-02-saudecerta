@@ -2,7 +2,7 @@
 package br.edu.ifpa.saudecerta.prontuario.application;
 
 import java.time.Instant;
-import java.util.NoSuchElementException;
+import br.edu.ifpa.saudecerta.shared.excecoes.RecursoNaoEncontradoException;
 import java.util.Objects;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -48,32 +48,32 @@ public class ComplementarAtendimentoService {
 
         if (atendimentoId == null || atendimentoId <= 0) {
             throw new IllegalArgumentException(
-                "Atendimento invalido."
+                "Atendimento inválido."
             );
         }
 
         if (profissionalId == null || profissionalId <= 0) {
             throw new IllegalArgumentException(
-                "Profissional invalido."
+                "Profissional inválido."
             );
         }
 
         if (usuarioId != null && usuarioId <= 0) {
             throw new IllegalArgumentException(
-                "Usuario invalido."
+                "Usuário inválido."
             );
         }
 
         Atendimento atendimento = atendimentoRepository
             .buscarPorId(atendimentoId)
-            .orElseThrow(() -> new NoSuchElementException(
-                "Atendimento nao encontrado."
+            .orElseThrow(() -> new RecursoNaoEncontradoException(
+                "Atendimento não encontrado."
             ));
 
         Long pacienteId = prontuarioRepository
             .buscarPacienteIdPorId(atendimento.getProntuarioId())
-            .orElseThrow(() -> new NoSuchElementException(
-                "Prontuario nao encontrado."
+            .orElseThrow(() -> new RecursoNaoEncontradoException(
+                "Prontuário não encontrado."
             ));
 
         Complemento complemento = new Complemento(

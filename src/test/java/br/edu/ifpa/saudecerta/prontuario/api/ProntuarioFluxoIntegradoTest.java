@@ -5,8 +5,8 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import br.edu.ifpa.saudecerta.agenda.AgendaApi;
-import br.edu.ifpa.saudecerta.agenda.ConsultaResumo;
+import br.edu.ifpa.saudecerta.prontuario.application.ConsultaPort;
+import br.edu.ifpa.saudecerta.prontuario.application.ConsultaResumo;
 import br.edu.ifpa.saudecerta.prontuario.application.AutorizacaoProntuario;
 import br.edu.ifpa.saudecerta.prontuario.domain.SolicitacaoDeExame;
 import br.edu.ifpa.saudecerta.prontuario.domain.SolicitacaoDeExameRepository;
@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Agenda e autenticacao sao mockadas somente durante o teste.
  * Em producao a flag da API permanece desabilitada ate a integracao real.
  */
-@SpringBootTest(properties = "saudecerta.prontuario.api-habilitada=true")
+@SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class ProntuarioFluxoIntegradoTest {
@@ -45,7 +45,7 @@ class ProntuarioFluxoIntegradoTest {
     @Autowired ItemDePrescricaoJpaRepository itens;
     @Autowired SolicitacaoDeExameRepository exames;
 
-    @MockBean AgendaApi agendaApi;
+    @MockBean ConsultaPort agendaApi;
     @MockBean AutorizacaoProntuario autorizacao;
 
     @Test
@@ -69,6 +69,12 @@ class ProntuarioFluxoIntegradoTest {
         Long atendimentoId = mapper.readTree(registro).get("id").asLong();
         assertTrue(atendimentoId > 0);
         verify(agendaApi).marcarRealizada(800L);
+
+        // No PF a Agenda e idempotente; a checagem local impede segundo atendimento.
+        mvc.perform(post("/api/consultas/800/atendimento")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"queixa\":\"Dor abdominal\",\"evolucao\":\"Consciente\",\"conduta\":\"Exames\"}"))
+                .andExpect(status().isUnprocessableEntity());
 
         when(autorizacao.exigirProfissionalAutorizadoParaComplementarAtendimento(atendimentoId))
             .thenReturn(new AutorizacaoProntuario.ProfissionalAutorizado(7L, 9L));

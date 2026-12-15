@@ -119,6 +119,23 @@ class CadastroApiRestTest {
     }
 
     @Test
+    void pacientePorIdTemOsCamposQueOAgendaServiceUsa() throws Exception {
+        long id = criaPaciente("Ana Souza", CPF_ANA);
+        mvc.perform(get("/api/pacientes/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.nome").value("Ana Souza"))
+                .andExpect(jsonPath("$.ativo").value(true));
+    }
+
+    @Test
+    void profissionalInexistenteDa404() throws Exception {
+        mvc.perform(get("/api/profissionais/999999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
+    }
+
+    @Test
     void buscaPorPrefixoDoNomeSemDiferenciarMaiusculasNemAcentoEPagina() throws Exception {
         criaPaciente("José da Silva", CPF_JOSE);
         criaPaciente("Joana Lima", CPF_JOANA);
@@ -200,6 +217,12 @@ class CadastroApiRestTest {
         postJson("/api/profissionais", "{\"nome\":\"Dra. Lia\",\"especialidadeIds\":[" + pediatria + "]}")
                 .andExpect(status().isCreated());
 
+        mvc.perform(get("/api/profissionais/" + profissionalId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(profissionalId))
+                .andExpect(jsonPath("$.nome").value("Dr. Caio"))
+                .andExpect(jsonPath("$.ativo").value(true))
+                .andExpect(jsonPath("$.especialidades[0].id").value(cardio));
         mvc.perform(get("/api/profissionais")).andExpect(jsonPath("$", hasSize(2)));
         mvc.perform(get("/api/profissionais").param("especialidadeId", String.valueOf(cardio)))
                 .andExpect(jsonPath("$", hasSize(1)))
