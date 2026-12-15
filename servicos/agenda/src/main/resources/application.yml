@@ -16,6 +16,7 @@ spring:
 
 server:
   port: ${SERVER_PORT:8081}
+  shutdown: graceful
   error:
     include-message: never
     include-stacktrace: never
