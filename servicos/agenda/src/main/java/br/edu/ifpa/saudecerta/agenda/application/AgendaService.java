@@ -58,8 +58,16 @@ public class AgendaService {
 
     @Transactional(readOnly = true)
     public List<ConsultaResumo> buscar(LocalDate data, Long profissionalId, String authorization) {
+        return buscar(data, profissionalId, authorization, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ConsultaResumo> buscar(LocalDate data, Long profissionalId, String authorization,
+                                       Long pacienteId) {
         validarProfissional(profissionalId, authorization);
         return consultas.buscarPorProfissionalEData(profissionalId, data).stream()
+                .filter(consulta -> pacienteId == null
+                        || java.util.Objects.equals(consulta.getPacienteId(), pacienteId))
                 .map(AgendaService::resumo)
                 .toList();
     }

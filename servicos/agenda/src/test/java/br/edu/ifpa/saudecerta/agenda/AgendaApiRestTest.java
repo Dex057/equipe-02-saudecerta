@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 
 import br.edu.ifpa.saudecerta.agenda.application.CadastroPort;
 import br.edu.ifpa.saudecerta.shared.excecoes.CadastroIndisponivelException;
@@ -33,13 +35,31 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.TestPropertySource;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(AgendaApiRestTest.ClockConfig.class)
+@TestPropertySource(properties = "saudecerta.jwt.segredo=segredo-teste-saudecerta-com-mais-de-32")
+@WithMockUser(roles = "RECEPCAO")
 class AgendaApiRestTest {
 
     private static final LocalDate HOJE = LocalDate.of(2026, 1, 5);
+
+    @Test
+    void semTokenRetorna401EPacienteErradoRetorna403() throws Exception {
+        mockMvc.perform(get("/api/consultas/1").with(anonymous()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("NAO_AUTENTICADO"));
+
+        mockMvc.perform(post("/api/consultas")
+                        .with(user("paciente").roles("PACIENTE"))
+                        .contentType("application/json")
+                        .content(corpo(1, 10, HOJE.atTime(8, 0))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value("ACESSO_NEGADO"));
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -118,7 +138,8 @@ class AgendaApiRestTest {
                 .andExpect(status().isUnprocessableEntity());
 
         Long realizadaId = criar(HOJE.atTime(10, 0));
-        mockMvc.perform(post("/api/consultas/" + realizadaId + "/realizacao"))
+        mockMvc.perform(post("/api/consultas/" + realizadaId + "/realizacao")
+                        .with(user("teste").roles("PROFISSIONAL")))
                 .andExpect(status().isOk());
         mockMvc.perform(patch("/api/consultas/" + realizadaId).contentType("application/json")
                         .content("{\"status\":\"CANCELADA\"}"))
@@ -129,25 +150,30 @@ class AgendaApiRestTest {
     void realizacaoEIdempotenteMasRecusaConsultaFuturaCanceladaOuInexistente() throws Exception {
         Long consultaId = criar(HOJE.atTime(8, 0));
 
-        mockMvc.perform(post("/api/consultas/" + consultaId + "/realizacao"))
+        mockMvc.perform(post("/api/consultas/" + consultaId + "/realizacao")
+                        .with(user("teste").roles("PROFISSIONAL")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REALIZADA"));
-        mockMvc.perform(post("/api/consultas/" + consultaId + "/realizacao"))
+        mockMvc.perform(post("/api/consultas/" + consultaId + "/realizacao")
+                        .with(user("teste").roles("PROFISSIONAL")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REALIZADA"));
 
         Long futuraId = criar(HOJE.plusDays(1).atTime(8, 0));
-        mockMvc.perform(post("/api/consultas/" + futuraId + "/realizacao"))
+        mockMvc.perform(post("/api/consultas/" + futuraId + "/realizacao")
+                        .with(user("teste").roles("PROFISSIONAL")))
                 .andExpect(status().isUnprocessableEntity());
 
         Long canceladaId = criar(HOJE.atTime(9, 0));
         mockMvc.perform(patch("/api/consultas/" + canceladaId).contentType("application/json")
                         .content("{\"status\":\"CANCELADA\"}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/consultas/" + canceladaId + "/realizacao"))
+        mockMvc.perform(post("/api/consultas/" + canceladaId + "/realizacao")
+                        .with(user("teste").roles("PROFISSIONAL")))
                 .andExpect(status().isUnprocessableEntity());
 
-        mockMvc.perform(post("/api/consultas/999999/realizacao"))
+        mockMvc.perform(post("/api/consultas/999999/realizacao")
+                        .with(user("teste").roles("PROFISSIONAL")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.codigo").value("NAO_ENCONTRADO"));
     }
@@ -192,6 +218,7 @@ class AgendaApiRestTest {
     private int postarConcorrentemente(CountDownLatch inicio) throws Exception {
         inicio.await();
         return mockMvc.perform(post("/api/consultas").contentType("application/json")
+                        .with(user("teste").roles("RECEPCAO"))
                         .content(corpo(1, 10, HOJE.atTime(11, 0))))
                 .andReturn().getResponse().getStatus();
     }

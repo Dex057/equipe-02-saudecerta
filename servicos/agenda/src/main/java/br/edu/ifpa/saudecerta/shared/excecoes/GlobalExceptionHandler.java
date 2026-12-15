@@ -42,6 +42,12 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.SERVICE_UNAVAILABLE, "SERVICO_INDISPONIVEL", exception.getMessage());
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ResponseEntity<RespostaErro> acessoNegado(org.springframework.security.access.AccessDeniedException exception) {
+        return resposta(HttpStatus.FORBIDDEN, "ACESSO_NEGADO",
+                "Perfil sem autorização para esta operação.");
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<RespostaErro> validacao(MethodArgumentNotValidException exception) {
         String campos = exception.getBindingResult().getFieldErrors().stream()

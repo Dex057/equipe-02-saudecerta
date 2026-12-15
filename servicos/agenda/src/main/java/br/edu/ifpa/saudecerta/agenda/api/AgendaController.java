@@ -2,6 +2,8 @@ package br.edu.ifpa.saudecerta.agenda.api;
 
 import br.edu.ifpa.saudecerta.agenda.ConsultaResumo;
 import br.edu.ifpa.saudecerta.agenda.application.AgendaService;
+import br.edu.ifpa.saudecerta.componentes.jwt.Perfil;
+import br.edu.ifpa.saudecerta.componentes.jwt.UsuarioAutenticado;
 import br.edu.ifpa.saudecerta.shared.excecoes.RecursoNaoEncontradoException;
 import br.edu.ifpa.saudecerta.shared.excecoes.RegraDeNegocioException;
 import jakarta.validation.Valid;
@@ -13,6 +15,7 @@ import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -68,13 +71,33 @@ public class AgendaController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
             @RequestParam @Positive Long profissionalId,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
-        return agenda.buscar(data, profissionalId, authorization);
+        java.util.Optional<UsuarioAutenticado> atual = UsuarioAutenticado.atual();
+        if (atual.filter(usuario -> usuario.perfil() == Perfil.PROFISSIONAL)
+                .filter(usuario -> !java.util.Objects.equals(usuario.vinculoId(), profissionalId))
+                .isPresent()) {
+            throw new AccessDeniedException("Profissional não autorizado para esta agenda.");
+        }
+        Long pacienteId = atual.filter(usuario -> usuario.perfil() == Perfil.PACIENTE)
+                .map(UsuarioAutenticado::vinculoId)
+                .orElse(null);
+        return agenda.buscar(data, profissionalId, authorization, pacienteId);
     }
 
     @GetMapping("/consultas/{id}")
     public ConsultaResumo buscarConsulta(@PathVariable @Positive Long id) {
-        return agenda.buscarConsulta(id)
+        ConsultaResumo consulta = agenda.buscarConsulta(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Consulta não encontrada."));
+        UsuarioAutenticado.atual().ifPresent(usuario -> {
+            if (usuario.perfil() == Perfil.PACIENTE
+                    && !java.util.Objects.equals(usuario.vinculoId(), consulta.pacienteId())) {
+                throw new AccessDeniedException("Paciente não autorizado para esta consulta.");
+            }
+            if (usuario.perfil() == Perfil.PROFISSIONAL
+                    && !java.util.Objects.equals(usuario.vinculoId(), consulta.profissionalId())) {
+                throw new AccessDeniedException("Profissional não autorizado para esta consulta.");
+            }
+        });
+        return consulta;
     }
 
     @PostMapping("/consultas/{id}/realizacao")

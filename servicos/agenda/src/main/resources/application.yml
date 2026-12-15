@@ -27,5 +27,7 @@ management:
         include: health
 
 saudecerta:
+  jwt:
+    segredo: ${SAUDECERTA_JWT_SEGREDO:}
   cadastro:
     url: ${SAUDECERTA_CADASTRO_URL:http://localhost:8080}
