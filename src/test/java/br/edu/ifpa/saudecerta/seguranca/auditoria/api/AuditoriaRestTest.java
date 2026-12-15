@@ -15,18 +15,22 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.context.WebApplicationContext;
+import br.edu.ifpa.saudecerta.seguranca.ComoUsuario;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuditoriaRestTest {
 
-    @Autowired MockMvc mvc;
+    @Autowired WebApplicationContext contexto;
+    MockMvc mvc;
     @Autowired ApplicationEventPublisher eventos;
     @Autowired JdbcTemplate jdbc;
 
     @BeforeEach
     void limpa() {
+        mvc = ComoUsuario.mockMvc(contexto, ComoUsuario.admin());
         jdbc.update("delete from aud_registro_auditoria");
     }
 

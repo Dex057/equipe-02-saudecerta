@@ -23,6 +23,9 @@ saudecerta:
     # um segredo esquecido no repositório permitiria forjar tokens. Os testes usam o de src/test/resources/config.
     segredo: ${SAUDECERTA_JWT_SEGREDO:}
     validade: 8h
+  admin:
+    # Na primeira subida, sem nenhum ADMIN no banco, cria o usuário "admin" com esta senha (RF15).
+    senha: ${SAUDECERTA_ADMIN_SENHA:}
 
 server:
   error:

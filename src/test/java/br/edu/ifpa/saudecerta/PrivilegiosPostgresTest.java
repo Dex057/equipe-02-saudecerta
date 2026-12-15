@@ -2,6 +2,7 @@ package br.edu.ifpa.saudecerta;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import java.sql.SQLException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import br.edu.ifpa.saudecerta.seguranca.ComoUsuario;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -112,6 +114,16 @@ class PrivilegiosPostgresTest {
                 .isEqualTo("REALIZADO");
     }
 
+    /** A trava do último administrador (SELECT FOR UPDATE) precisa funcionar só com UPDATE na coluna ativo. */
+    @Test
+    void ultimoAdministradorERecusadoComOUsuarioRestrito() throws Exception {
+        long admin = jdbc.queryForObject("SELECT id FROM seg_usuario WHERE login = 'admin'", Long.class);
+        mvc.perform(patch("/api/usuarios/" + admin + "/status").with(ComoUsuario.admin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":false}"))
+                .andExpect(status().isUnprocessableEntity());
+        assertSemPermissao("UPDATE seg_usuario SET perfil = 'ADMIN'");
+    }
+
     private void assertSemPermissao(String sql) {
         assertThatThrownBy(() -> jdbc.update(sql))
                 .hasRootCauseInstanceOf(SQLException.class)
@@ -139,7 +151,7 @@ class PrivilegiosPostgresTest {
     }
 
     private long criar(String uri, String json) throws Exception {
-        String resposta = mvc.perform(post(uri).header("X-Usuario-Id", "7")
+        String resposta = mvc.perform(post(uri).with(ComoUsuario.admin()).header("X-Usuario-Id", "7")
                         .contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();

@@ -2,3 +2,5 @@
 saudecerta:
   jwt:
     segredo: segredo-dos-testes-com-pelo-menos-32-bytes
+  admin:
+    senha: senha-do-admin-dos-testes
