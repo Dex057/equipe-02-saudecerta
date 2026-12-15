@@ -48,6 +48,12 @@ public class ProfissionalService {
     }
 
     @Transactional(readOnly = true)
+    public ProfissionalView obter(Long id) {
+        return profissionais.buscarPorId(id).map(this::view)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Profissional " + id + " não encontrado."));
+    }
+
+    @Transactional(readOnly = true)
     public List<ProfissionalView> listar(Long especialidadeId) {
         return profissionais.listar(especialidadeId).stream().map(this::view).toList();
     }
