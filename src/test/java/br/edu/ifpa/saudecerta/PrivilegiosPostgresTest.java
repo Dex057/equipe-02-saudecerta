@@ -2,6 +2,7 @@ package br.edu.ifpa.saudecerta;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -111,6 +112,16 @@ class PrivilegiosPostgresTest {
                 .isInstanceOf(RegraDeNegocioException.class);
         assertThat(jdbc.queryForObject("SELECT status FROM pro_solicitacao_exame WHERE id = ?", String.class, exame))
                 .isEqualTo("REALIZADO");
+    }
+
+    /** A trava do último administrador (SELECT FOR UPDATE) precisa funcionar só com UPDATE na coluna ativo. */
+    @Test
+    void ultimoAdministradorERecusadoComOUsuarioRestrito() throws Exception {
+        long admin = jdbc.queryForObject("SELECT id FROM seg_usuario WHERE login = 'admin'", Long.class);
+        mvc.perform(patch("/api/usuarios/" + admin + "/status").with(ComoUsuario.admin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":false}"))
+                .andExpect(status().isUnprocessableEntity());
+        assertSemPermissao("UPDATE seg_usuario SET perfil = 'ADMIN'");
     }
 
     private void assertSemPermissao(String sql) {

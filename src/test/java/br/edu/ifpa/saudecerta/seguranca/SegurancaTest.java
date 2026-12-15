@@ -40,7 +40,8 @@ class SegurancaTest {
 
     @BeforeEach
     void limpa() {
-        jdbc.update("delete from seg_usuario where perfil <> 'ADMIN'");
+        jdbc.update("delete from seg_usuario where login <> 'admin'");
+        jdbc.update("update seg_usuario set ativo = true");
         jdbc.update("delete from aud_registro_auditoria");
         jdbc.update("delete from cad_profissional_especialidade");
         jdbc.update("delete from cad_profissional");
@@ -136,6 +137,28 @@ class SegurancaTest {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"marcia\",\"senha\":\"senha-da-marcia\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    /** Sem administrador ativo ninguém cria nem reativa usuários, e o AdministradorInicial não criaria outro. */
+    @Test
+    void ultimoAdministradorAtivoNaoPodeSerDesativado() throws Exception {
+        long admin = jdbc.queryForObject("select id from seg_usuario where login = 'admin'", Long.class);
+        long reserva = criar("/api/usuarios", "{\"login\":\"reserva\",\"senha\":\"senha-reserva\",\"perfil\":\"ADMIN\"}");
+
+        definirAtivo(reserva, false).andExpect(status().isOk());
+        definirAtivo(admin, false).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.codigo").value("REGRA_DE_NEGOCIO"));
+        entrar("admin", "senha-do-admin-dos-testes");
+
+        // Repetir a desativação de quem já está inativo não é recusado; com outro ativo, o admin pode sair.
+        definirAtivo(reserva, false).andExpect(status().isOk());
+        definirAtivo(reserva, true).andExpect(status().isOk());
+        definirAtivo(admin, false).andExpect(status().isOk());
+    }
+
+    private ResultActions definirAtivo(long id, boolean ativo) throws Exception {
+        return mvc.perform(patch("/api/usuarios/" + id + "/status").with(admin())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":" + ativo + "}"));
     }
 
     // ---- regras por perfil (RNF01, RN06)
