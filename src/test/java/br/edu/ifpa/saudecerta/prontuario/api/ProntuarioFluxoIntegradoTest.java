@@ -1,5 +1,7 @@
 package br.edu.ifpa.saudecerta.prontuario.api;
 
+import br.edu.ifpa.saudecerta.componentes.jwt.Perfil;
+import static br.edu.ifpa.saudecerta.seguranca.ComoUsuario.como;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -58,7 +60,7 @@ class ProntuarioFluxoIntegradoTest {
         when(autorizacao.exigirUsuarioAutorizadoParaConsultarHistorico(300L))
             .thenReturn(9L);
 
-        String registro = mvc.perform(post("/api/consultas/800/atendimento")
+        String registro = mvc.perform(post("/api/consultas/800/atendimento").with(como(Perfil.PROFISSIONAL, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"queixa\":\"Dor abdominal\","
                     + "\"evolucao\":\"Paciente consciente\","
@@ -71,7 +73,7 @@ class ProntuarioFluxoIntegradoTest {
         verify(agendaApi).marcarRealizada(800L);
 
         // No PF a Agenda e idempotente; a checagem local impede segundo atendimento.
-        mvc.perform(post("/api/consultas/800/atendimento")
+        mvc.perform(post("/api/consultas/800/atendimento").with(como(Perfil.PROFISSIONAL, 7L))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"queixa\":\"Dor abdominal\",\"evolucao\":\"Consciente\",\"conduta\":\"Exames\"}"))
                 .andExpect(status().isUnprocessableEntity());
@@ -79,7 +81,7 @@ class ProntuarioFluxoIntegradoTest {
         when(autorizacao.exigirProfissionalAutorizadoParaComplementarAtendimento(atendimentoId))
             .thenReturn(new AutorizacaoProntuario.ProfissionalAutorizado(7L, 9L));
 
-        mvc.perform(post("/api/atendimentos/" + atendimentoId + "/complementos")
+        mvc.perform(post("/api/atendimentos/" + atendimentoId + "/complementos").with(como(Perfil.PROFISSIONAL, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"texto\":\"Paciente apresentou melhora\"}"))
             .andExpect(status().isCreated());
@@ -92,12 +94,12 @@ class ProntuarioFluxoIntegradoTest {
         var exame = exames.inserir(new SolicitacaoDeExame(null, atendimentoId));
         when(autorizacao.exigirUsuarioAutorizadoParaAlterarExame(exame.getId()))
             .thenReturn(9L);
-        mvc.perform(patch("/api/exames/" + exame.getId() + "/status")
+        mvc.perform(patch("/api/exames/" + exame.getId() + "/status").with(como(Perfil.PROFISSIONAL, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"status\":\"REALIZADO\"}"))
             .andExpect(status().isNoContent());
 
-        var historico = mvc.perform(get("/api/pacientes/300/prontuario?page=0"))
+        var historico = mvc.perform(get("/api/pacientes/300/prontuario?page=0").with(como(Perfil.PROFISSIONAL, 7L)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.total").value(1))
             .andExpect(jsonPath("$.atendimentos[0].queixa").value("Dor abdominal"))
@@ -114,7 +116,7 @@ class ProntuarioFluxoIntegradoTest {
             .path("atendimentos").get(0).path("conduta").asText());
 
         // A segunda transicao do mesmo exame deve ser rejeitada.
-        mvc.perform(patch("/api/exames/" + exame.getId() + "/status")
+        mvc.perform(patch("/api/exames/" + exame.getId() + "/status").with(como(Perfil.PROFISSIONAL, 7L))
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"status\":\"CANCELADO\"}"))
             .andExpect(status().isUnprocessableEntity());

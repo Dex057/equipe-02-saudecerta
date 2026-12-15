@@ -1,11 +1,11 @@
 # SaúdeCerta: demonstração da API do E3, na ordem do fluxo.
 # Formato do REST Client do VS Code (extensão humao.rest-client): "Send Request" em cada bloco.
 # Suba a API antes com SAUDECERTA_JWT_SEGREDO e SAUDECERTA_ADMIN_SENHA definidas e ./mvnw spring-boot:run. O banco é H2 em memória: reiniciar a API zera os dados.
-# PF: Cadastro, Auditoria e Usuários exigem token (passo 0). Agenda e Prontuário ainda aceitam X-Usuario-Id
-# até as issues #42 e #44 (ver nota do PF no ADR-004).
+# PF: Cadastro, Auditoria, Usuários e Prontuário exigem token. Agenda em migração (#41/#42).
+# No Prontuário, use token de PROFISSIONAL para escrita e leitura; PACIENTE só lê o próprio histórico.
 
 @base = http://localhost:8080/api
-@usuario = 7
+@senhaProfissional = senha-de-demonstracao-123
 @senhaAdmin = troque-pela-SAUDECERTA_ADMIN_SENHA
 
 ### 0. Login do administrador inicial (RF11). O token vale 8 h.
@@ -49,6 +49,21 @@ Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
 {"nome": "Dr. Paulo Lima", "especialidadeIds": [{{especialidade.response.body.$.id}}]}
+
+### PF #44: cria usuario PROFISSIONAL com vinculo ao Cadastro e entra com o proprio JWT
+# @name profissionalUsuario
+POST {{base}}/usuarios
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
+
+{"login": "dr.paulo", "senha": "{{senhaProfissional}}", "perfil": "PROFISSIONAL", "vinculoId": {{profissional.response.body.$.id}}}
+
+###
+# @name loginProfissional
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"login": "dr.paulo", "senha": "{{senhaProfissional}}"}
 
 ### Paciente e profissional por id: as duas leituras que o agenda-service faz no Cadastro (PF, #38)
 GET {{base}}/pacientes/{{paciente.response.body.$.id}}
@@ -103,34 +118,34 @@ Content-Type: application/json
 # @name atendimento
 POST {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
+Authorization: Bearer {{loginProfissional.response.body.$.token}}
 
 {"queixa": "Dor de cabeça há três dias", "evolucao": "Estável, sem febre", "conduta": "Repouso e hidratação"}
 
 ### 12. Segundo atendimento para a mesma consulta: 422
 POST {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
+Authorization: Bearer {{loginProfissional.response.body.$.token}}
 
 {"queixa": "x", "evolucao": "y", "conduta": "z"}
 
 ### 13. Prontuário somente-anexação (RN05): não existe rota para alterar o atendimento, 405
 PUT {{base}}/consultas/{{consulta.response.body.$.id}}/atendimento
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
+Authorization: Bearer {{loginProfissional.response.body.$.token}}
 
 {"queixa": "alterada", "evolucao": "alterada", "conduta": "alterada"}
 
 ### 14. A correção entra como complemento, um registro novo (RN05)
 POST {{base}}/atendimentos/{{atendimento.response.body.$.id}}/complementos
 Content-Type: application/json
-X-Usuario-Id: {{usuario}}
+Authorization: Bearer {{loginProfissional.response.body.$.token}}
 
 {"texto": "Retorno em 7 dias se a dor persistir."}
 
 ### 15. Histórico do prontuário do paciente (RF10). Gera auditoria de leitura.
 GET {{base}}/pacientes/{{paciente.response.body.$.id}}/prontuario?page=0
-X-Usuario-Id: {{usuario}}
+Authorization: Bearer {{loginProfissional.response.body.$.token}}
 
 ### 16. Trilha de auditoria do paciente (RF12): escritas do passo 11 e 14 e a leitura do passo 15
 GET {{base}}/auditoria?pacienteId={{paciente.response.body.$.id}}
