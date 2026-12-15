@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,8 +59,18 @@ public class AgendaService {
 
     @Transactional(readOnly = true)
     public List<ConsultaResumo> buscar(LocalDate data, Long profissionalId, String authorization) {
-        validarProfissional(profissionalId, authorization);
+        return buscar(data, profissionalId, authorization, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ConsultaResumo> buscar(LocalDate data, Long profissionalId, String authorization,
+                                       Long pacienteId) {
+        if (pacienteId == null) {
+            validarProfissional(profissionalId, authorization);
+        }
         return consultas.buscarPorProfissionalEData(profissionalId, data).stream()
+                .filter(consulta -> pacienteId == null
+                        || Objects.equals(consulta.getPacienteId(), pacienteId))
                 .map(AgendaService::resumo)
                 .toList();
     }
