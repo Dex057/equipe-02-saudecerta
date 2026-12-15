@@ -133,3 +133,35 @@ GET {{base}}/naoexiste
 
 ###
 GET {{base}}/profissionais/0/agenda?data=2026-11-30
+
+### PF: agenda-service independente (porta 8081; Cadastro continua na porta 8080)
+# Inicie com ./mvnw -f servicos/agenda/pom.xml spring-boot:run.
+# O serviço consulta paciente e profissional no Cadastro por HTTP.
+@agendaBase = http://localhost:8081/api
+
+###
+GET http://localhost:8081/actuator/health
+
+### Marca consulta no agenda-service usando os registros criados acima
+# @name consultaAgenda
+POST {{agendaBase}}/consultas
+Content-Type: application/json
+
+{"pacienteId": {{paciente.response.body.$.id}}, "profissionalId": {{profissional.response.body.$.id}}, "dataHora": "2026-11-30T08:00:00"}
+
+### Consulta por id
+GET {{agendaBase}}/consultas/{{consultaAgenda.response.body.$.id}}
+
+### Agenda diária do profissional
+GET {{agendaBase}}/consultas?data=2026-11-30&profissionalId={{profissional.response.body.$.id}}
+
+### Horários livres do profissional
+GET {{agendaBase}}/profissionais/{{profissional.response.body.$.id}}/agenda?data=2026-11-30
+
+### Realização idempotente: ambas as chamadas respondem 200 com status REALIZADA
+POST {{agendaBase}}/consultas/{{consultaAgenda.response.body.$.id}}/realizacao
+
+###
+POST {{agendaBase}}/consultas/{{consultaAgenda.response.body.$.id}}/realizacao
+
+### Cadastro indisponível: com SAUDECERTA_CADASTRO_URL apontando para serviço parado, retorna 503

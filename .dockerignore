@@ -4,3 +4,5 @@
 docs
 ref
 *.md
+.idea
+.vscode
