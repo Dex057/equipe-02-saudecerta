@@ -57,6 +57,12 @@ class AgendaApiRestTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.codigo").value("NAO_AUTENTICADO"));
 
+        mockMvc.perform(get("/api/consultas/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-invalido"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.codigo").value("NAO_AUTENTICADO"))
+                .andExpect(jsonPath("$.mensagem").exists());
+
         mockMvc.perform(post("/api/consultas")
                         .with(user("paciente").roles("PACIENTE"))
                         .contentType("application/json")

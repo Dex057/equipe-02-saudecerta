@@ -43,7 +43,11 @@ public class SegurancaConfig {
                         .accessDeniedHandler((request, response, exception) ->
                                 escreverErro(response, objectMapper, HttpStatus.FORBIDDEN,
                                         "ACESSO_NEGADO", "Perfil sem autorização para esta operação.")))
-                .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwt.conversor())))
+                .oauth2ResourceServer(o -> o
+                        .authenticationEntryPoint((request, response, exception) ->
+                                escreverErro(response, objectMapper, HttpStatus.UNAUTHORIZED,
+                                        "NAO_AUTENTICADO", "Token inválido ou ausente."))
+                        .jwt(j -> j.jwtAuthenticationConverter(jwt.conversor())))
                 .build();
     }
 
