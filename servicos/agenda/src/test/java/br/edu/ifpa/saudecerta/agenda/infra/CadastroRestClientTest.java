@@ -69,7 +69,6 @@ class CadastroRestClientTest {
         assertThrows(CadastroIndisponivelException.class, () -> cadastro.pacienteAtivo(1L, null));
         server.verify();
     }
-
     @Test
     void cadastro401Ou403NaoViraIndisponibilidade() {
         server.expect(requestTo("http://cadastro.test/api/profissionais/10"))

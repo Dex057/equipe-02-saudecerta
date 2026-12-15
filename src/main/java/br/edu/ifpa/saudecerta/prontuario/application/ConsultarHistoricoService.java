@@ -52,19 +52,19 @@ public class ConsultarHistoricoService {
 
         if (pacienteId == null || pacienteId <= 0) {
             throw new IllegalArgumentException(
-                "Paciente invalido."
+                "Paciente inválido."
             );
         }
 
         if (usuarioId != null && usuarioId <= 0) {
             throw new IllegalArgumentException(
-                "Usuario invalido."
+                "Usuário inválido."
             );
         }
 
         if (pagina < 0) {
             throw new IllegalArgumentException(
-                "Pagina invalida."
+                "Página inválida."
             );
         }
 

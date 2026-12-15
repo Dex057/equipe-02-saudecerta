@@ -30,6 +30,12 @@ public class ProfissionalController {
         return service.listar(especialidadeId);
     }
 
+    /** Usada pelo agenda-service para conferir se o profissional existe e está ativo (#38). */
+    @GetMapping("/{id}")
+    public ProfissionalView obter(@PathVariable Long id) {
+        return service.obter(id);
+    }
+
     @PostMapping
     public ResponseEntity<ProfissionalView> cadastrar(@Valid @RequestBody ProfissionalRequest request) {
         ProfissionalView criado = service.cadastrar(request.paraDados());

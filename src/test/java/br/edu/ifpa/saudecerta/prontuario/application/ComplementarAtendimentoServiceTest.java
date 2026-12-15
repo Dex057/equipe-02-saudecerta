@@ -2,7 +2,7 @@
 package br.edu.ifpa.saudecerta.prontuario.application;
 
 import java.time.Instant;
-import java.util.NoSuchElementException;
+import br.edu.ifpa.saudecerta.shared.excecoes.RecursoNaoEncontradoException;
 import java.util.Optional;
 
 import br.edu.ifpa.saudecerta.prontuario.domain.Atendimento;
@@ -114,7 +114,7 @@ class ComplementarAtendimentoServiceTest {
             .thenReturn(Optional.empty());
 
         assertThrows(
-            NoSuchElementException.class,
+            RecursoNaoEncontradoException.class,
             () -> service.complementar(
                 999L,
                 50L,
@@ -140,7 +140,7 @@ class ComplementarAtendimentoServiceTest {
             .thenReturn(Optional.empty());
 
         assertThrows(
-            NoSuchElementException.class,
+            RecursoNaoEncontradoException.class,
             () -> service.complementar(
                 100L,
                 50L,

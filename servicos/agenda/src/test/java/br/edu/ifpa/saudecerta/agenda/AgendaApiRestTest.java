@@ -87,6 +87,7 @@ class AgendaApiRestTest {
         when(cadastro.pacienteAtivo(2L, null)).thenReturn(true);
         when(cadastro.profissionalAtivo(10L, null)).thenReturn(true);
         when(cadastro.profissionalAtivo(11L, null)).thenReturn(true);
+        when(cadastro.profissionalAtivo(10L, null)).thenReturn(true);
     }
 
     @Test
