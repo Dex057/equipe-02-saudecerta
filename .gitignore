@@ -26,3 +26,6 @@ Thumbs.db
 ~$*
 *.bkp
 *.drawio.dtmp
+
+# Exemplo de configuração do Compose (sem segredos)
+!.env.exemplo

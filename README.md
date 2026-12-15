@@ -78,6 +78,16 @@ O `componentes/seguranca-jwt` é o componente reutilizável que emite e valida o
 
 Login: `POST /api/auth/login` com `{"login": "admin", "senha": "..."}` devolve o token; mande-o em `Authorization: Bearer <token>`. O admin cria os outros usuários em `POST /api/usuarios` (perfil `RECEPCAO`, `PROFISSIONAL`, `PACIENTE` ou `ADMIN`; profissional e paciente com `vinculoId`). Nos testes, `ComoUsuario.como(Perfil.PROFISSIONAL, 17L)` faz a requisição como um usuário autenticado, sem precisar de login.
 
+### Com Docker Compose (PostgreSQL, como em produção)
+
+```
+cp .env.exemplo .env        # e troque todos os valores
+docker compose up -d --build
+docker compose ps           # api, agenda e db "healthy"
+```
+
+O monólito fica em http://localhost:8080 e o `agenda-service` em http://localhost:8081 (o banco não é exposto). O Flyway migra com o dono das tabelas, e a aplicação conecta com o papel `saudecerta_app`, que não pode alterar nem apagar registro clínico (ADR-006). Para zerar os dados: `docker compose down -v`.
+
 ### Demonstração
 
 [`docs/api.http`](docs/api.http) tem o fluxo completo, na ordem: cadastro, agenda, atendimento, prontuário e auditoria. Abra no VS Code com a extensão REST Client (`humao.rest-client`) e clique em "Send Request" em cada bloco, de cima para baixo; os ids de um passo são usados nos seguintes. Como o banco é em memória, reiniciar a API zera os dados.

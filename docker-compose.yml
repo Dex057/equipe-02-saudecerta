@@ -1,0 +1,71 @@
+# Implantação do PF (seção 2.4 do arquitetura.md; ADR-001 e ADR-007). Segredos no .env (veja .env.exemplo).
+# Subir: docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: saudecerta
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:?defina POSTGRES_SENHA no .env}
+      SAUDECERTA_DB_APP_SENHA: ${SAUDECERTA_DB_APP_SENHA:?defina SAUDECERTA_DB_APP_SENHA no .env}
+      AGENDA_DB_SENHA: ${AGENDA_DB_SENHA:?defina AGENDA_DB_SENHA no .env}
+    volumes:
+      - dados:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d saudecerta"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    # Sem "ports": o banco só é visível para os contêineres (seção 2.4).
+
+  api:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/saudecerta
+      SPRING_DATASOURCE_USERNAME: saudecerta_app
+      SPRING_DATASOURCE_PASSWORD: ${SAUDECERTA_DB_APP_SENHA}
+      SPRING_FLYWAY_USER: postgres
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_SENHA}
+      SAUDECERTA_JWT_SEGREDO: ${SAUDECERTA_JWT_SEGREDO:?defina SAUDECERTA_JWT_SEGREDO no .env}
+      SAUDECERTA_ADMIN_SENHA: ${SAUDECERTA_ADMIN_SENHA:-}
+      SAUDECERTA_AGENDA_URL: http://agenda:8081
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      start_period: 60s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  # agenda-service (ADR-007): banco próprio e o mesmo segredo do JWT. Os dois serviços se chamam por HTTP,
+  # então nenhum espera o outro para subir: sem o vizinho, a chamada responde 503.
+  agenda:
+    build:
+      context: .
+      dockerfile: servicos/agenda/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/agenda
+      SPRING_DATASOURCE_USERNAME: agenda_app
+      SPRING_DATASOURCE_PASSWORD: ${AGENDA_DB_SENHA}
+      SAUDECERTA_JWT_SEGREDO: ${SAUDECERTA_JWT_SEGREDO}
+      SAUDECERTA_CADASTRO_URL: http://api:8080
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 10s
+      start_period: 60s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+volumes:
+  dados:
