@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: agenda-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:agenda;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    time-zone: America/Belem
+
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+saudecerta:
+  cadastro:
+    url: ${SAUDECERTA_CADASTRO_URL:http://localhost:8080}
