@@ -38,4 +38,6 @@ Ao tirar a chamada direta ao `AuditoriaService` da escrita (tudo passa por event
 (−) Duas rotas de gravação para manter e testar.
 **Quando reavaliar (gatilho para migrar para D):** exigência regulatória de zero perda de registro de leitura, ou extração do Prontuário como serviço.
 
+**Nota do PF (15/12/2026).** A fila da leitura deixou de ser limitada com *caller-runs*. A medição de carga no PostgreSQL mostrou o defeito: com a fila cheia, a gravação rodava na thread de quem lia, dentro da transação somente leitura do histórico; o banco recusava o `INSERT`, a leitura respondia `500` e o registro se perdia. O H2 não reproduz a recusa, por isso os testes do E3 não pegaram. Agora a fila não tem limite e dois workers gravam, sempre fora da transação de quem lê. O custo é memória num pico (cada evento é pequeno) e uma fila maior a perder se o processo morrer sem desligamento ordenado, que é o risco residual já aceito acima. A extração da Agenda (ADR-007) não mudou a decisão: a auditoria de leitura continua assíncrona e local ao monólito.
+
 **Rastreia:** RF12, RF10, RF07, RNF01, RNF02, RNF03.
