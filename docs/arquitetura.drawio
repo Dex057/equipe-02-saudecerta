@@ -23,28 +23,28 @@
         <mxCell id="sys" value="&lt;b&gt;SaúdeCerta&lt;/b&gt;&lt;br&gt;[Sistema de software]&lt;br&gt;Agenda, atendimento, prontuário eletrônico, prescrição/exames, controle de acesso e auditoria" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=17;rounded=1;arcSize=9;fillColor=#1168bd;strokeColor=#2e6295;fontColor=#ffffff;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="600" y="480" width="380" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="p0" value="Gerencia consultas e cadastros [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="rec" target="sys">
+        <mxCell id="p0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="rec" target="sys">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="180" y="350" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p1" value="Atende e registra no prontuário [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="prof" target="sys">
+        <mxCell id="p1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="prof" target="sys">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="530" y="362" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p2" value="Consulta seus dados [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="pac" target="sys">
+        <mxCell id="p2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="pac" target="sys">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="880" y="374" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="p3" value="Administra e audita [HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="adm" target="sys">
+        <mxCell id="p3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="adm" target="sys">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1230" y="386" />
@@ -54,19 +54,19 @@
         <mxCell id="fat" value="&lt;b&gt;Faturamento e convênios&lt;/b&gt;&lt;br&gt;[Sistema externo — futuro]&lt;br&gt;Integração prevista, fora do escopo" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=17;rounded=1;dashed=1;dashPattern=6 4;fillColor=#999999;strokeColor=#2e6295;fontColor=#ffffff;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="100" y="790" width="350" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="efat" value="integração prevista, fora do escopo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;dashPattern=7 5;" edge="1" parent="1" source="sys" target="fat">
+        <mxCell id="efat" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;dashPattern=7 5;" edge="1" parent="1" source="sys" target="fat">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="lab" value="&lt;b&gt;Laboratórios externos&lt;/b&gt;&lt;br&gt;[Sistema externo — futuro]&lt;br&gt;Integração prevista, fora do escopo" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=17;rounded=1;dashed=1;dashPattern=6 4;fillColor=#999999;strokeColor=#2e6295;fontColor=#ffffff;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="620" y="790" width="350" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="elab" value="integração prevista, fora do escopo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;dashPattern=7 5;" edge="1" parent="1" source="sys" target="lab">
+        <mxCell id="elab" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;dashPattern=7 5;" edge="1" parent="1" source="sys" target="lab">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="icp" value="&lt;b&gt;Assinatura digital ICP-Brasil&lt;/b&gt;&lt;br&gt;[Sistema externo — futuro]&lt;br&gt;Integração prevista, fora do escopo" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=17;rounded=1;dashed=1;dashPattern=6 4;fillColor=#999999;strokeColor=#2e6295;fontColor=#ffffff;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="1140" y="790" width="350" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="eicp" value="integração prevista, fora do escopo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;dashPattern=7 5;" edge="1" parent="1" source="sys" target="icp">
+        <mxCell id="eicp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#475569;fontColor=#1f2937;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;dashPattern=7 5;" edge="1" parent="1" source="sys" target="icp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="legend1" value="&lt;b&gt;Legenda&lt;/b&gt;: Azul escuro = Pessoa | Azul = Sistema | Cinza tracejado = Sistema externo | Seta tracejada = integração futura" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Arial;fontSize=17;rounded=0;strokeColor=none;fillColor=#ffffff;strokeColor=#ffffff;fontColor=#253858;strokeWidth=2;fontSize=14;" vertex="1" parent="1">
@@ -107,7 +107,7 @@
         <mxCell id="pg1" value="&lt;b&gt;Banco saudecerta&lt;/b&gt;&lt;br&gt;Tabelas cad_, pro_, seg_, aud_&lt;br&gt;Papel de aplicação: saudecerta_app" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#536780;strokeColor=#536780;strokeWidth=2;fontColor=#FFFFFF;verticalAlign=middle;align=center;fontFamily=Arial;fontSize=19;spacing=12;" vertex="1" parent="1">
           <mxGeometry x="505" y="810" width="500" height="135" as="geometry" />
         </mxCell>
-        <mxCell id="pg2" value="&lt;b&gt;Banco agenda&lt;/b&gt;&lt;br&gt;Tabelas age_ (consulta e agenda)&lt;br&gt;Papel de aplicação: agenda_app" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#536780;strokeColor=#536780;strokeWidth=2;fontColor=#FFFFFF;verticalAlign=middle;align=center;fontFamily=Arial;fontSize=19;spacing=12;" vertex="1" parent="1">
+        <mxCell id="pg2" value="&lt;b&gt;Banco agenda&lt;/b&gt;&lt;br&gt;Tabela age_consulta&lt;br&gt;Papel de aplicação: agenda_app" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#536780;strokeColor=#536780;strokeWidth=2;fontColor=#FFFFFF;verticalAlign=middle;align=center;fontFamily=Arial;fontSize=19;spacing=12;" vertex="1" parent="1">
           <mxGeometry x="1140" y="810" width="500" height="135" as="geometry" />
         </mxCell>
         <mxCell id="edge_0" value="REST / JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#71859F;fontColor=#142A43;fontSize=15;labelBackgroundColor=#F6F8FC;" edge="1" parent="1" source="user" target="api">

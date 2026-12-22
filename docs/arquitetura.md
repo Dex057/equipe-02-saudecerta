@@ -25,7 +25,7 @@ A E1 deixou como ponto central a tensão entre **segurança/auditoria** (RNF01, 
 
 **Premissas assumidas pela equipe** (não vêm do guia do caso; estão aqui para ficarem explícitas e poderem ser contestadas):
 
-- **P1 — Front-end.** A disciplina avalia a arquitetura e a API (E3). A aplicação web (SPA) aparece nos diagramas como contêiner, mas sua tecnologia não está definida e ela não é entregue no protótipo; a API será exercitada por Postman/Insomnia.
+- **P1 — Front-end.** A disciplina avalia a arquitetura e a API (E3). A aplicação web (SPA) foi prevista, mas sua tecnologia não foi definida e ela não é entregue; os diagramas do Projeto Final mostram um cliente REST, e a API é exercitada por ele.
 - **P2 — Volume de referência.** Para dimensionar os cenários de desempenho, assumimos até 50 mil pacientes e 500 mil consultas na base. É uma premissa a ser validada com dados sintéticos no E3.
 - **P3 — Horários de duração fixa.** A agenda de um profissional é dividida em horários de duração fixa (por exemplo, 30 min), gerados a partir da disponibilidade (RF03). Assim, "mesmo horário" (RN02) significa "mesma data/hora de início".
 - **P4 — Implantação no PF.** Uma API monolítica e um `agenda-service` no mesmo host; um contêiner PostgreSQL com dois bancos lógicos, sem réplica nem failover.
@@ -159,7 +159,7 @@ Cada módulo repete as mesmas camadas (arquitetura hexagonal sobre monólito mod
 1. `domain` não importa `jakarta.persistence`, `org.springframework.data` nem `org.springframework.web`.
 2. `api` não acessa `infra` nem `domain` diretamente (só `application`).
 3. Um módulo só usa de outro módulo os tipos `*Api` e seus DTOs `*Resumo`. Exceção documentada: `relatorios` lê tabelas de outros módulos apenas para consulta (ADR-006).
-4. Não há ciclos entre módulos. Dependências de código: `prontuario → agenda → cadastro` e `agenda → cadastro`, via interfaces públicas. `relatorios` acessa apenas as tabelas autorizadas por SQL de leitura dedicado, conforme a exceção do ADR-006.
+4. Não há ciclos entre módulos. No monólito, a única dependência de código entre módulos é `seguranca → cadastro`, pela interface `CadastroApi`; Prontuário e Agenda se falam por HTTP. `relatorios` acessa apenas as tabelas autorizadas por SQL de leitura dedicado, conforme a exceção do ADR-006.
 
 ### 3.2 Estrutura de pacotes no Projeto Final
 
@@ -172,7 +172,7 @@ src/main/java/br/edu/ifpa/saudecerta/
   seguranca/             api, application, domain, infra
     auditoria/           api, application, domain, infra
   relatorios/            pacote-base (RF13 ainda não implementado)
-  shared/                eventos, excecoes, configuracoes
+  shared/                config, eventos, excecoes, paginacao
 
 servicos/agenda/src/main/java/br/edu/ifpa/saudecerta/
   agenda/                api, application, domain, infra
@@ -232,13 +232,13 @@ A listagem abaixo diferencia rotas **implementadas** das funcionalidades futuras
 
 **Fora do escopo implementado:** RF13/`GET /api/relatorios/consultas` (Relatórios), `/api/profissionais/{id}/disponibilidades`, criação de prescrições e solicitações de exames por rotas públicas, refresh token, SPA e gateway. Esses recursos não aparecem como disponíveis na tabela.
 
-**Erros:** `400` para requisição inválida; `401` para token inválido/ausente; `403` com evento de auditoria em negativa no monólito; `404` para recurso inexistente; `409` para conflito de horário; `405` para método não permitido; `422` para violação de regra (inclui último ADMIN ativo); `503` para falha de dependência REST da Agenda/Cadastro. Não expor dados clínicos ou tokens nas mensagens.
+**Erros:** `400` para requisição inválida; `401` para token inválido/ausente; `403` com evento de auditoria em negativa no monólito; `404` para recurso inexistente; `409` para conflito (horário, CPF ou login já em uso); `405` para método não permitido; `422` para violação de regra (inclui último ADMIN ativo); `503` para falha de dependência REST da Agenda/Cadastro. Não expor dados clínicos ou tokens nas mensagens.
 
 **Consistência distribuída (ADR-007):** o Prontuário persiste o atendimento na transação local e chama `/realizacao` por último; um erro remoto reverte a transação local. A chamada é idempotente, mas não há transação distribuída nem garantia de atomicidade entre os dois bancos.
 
 ## 4. Modelo de domínio
 
-> **Nota:** esta seção conserva o modelo conceitual da E2/E3; a divisão física dos processos e bancos no PF é a descrita nas seções 2 e 3. `Disponibilidade` faz parte do modelo, mas não foi implementada: o `agenda-service` usa uma grade fixa (ADR-005).
+> **Nota:** esta seção conserva o modelo conceitual da E2/E3; a divisão física dos processos e bancos no PF é a descrita nas seções 2 e 3. `Disponibilidade` faz parte do modelo, mas não foi implementada: o `agenda-service` usa uma grade fixa (ADR-005). Os atributos e métodos do diagrama são conceituais, e nem todos existem com o mesmo nome nas classes.
 
 O modelo parte do guia (seção 10) e foi refinado em três pontos: (1) os módulos se referenciam **só por identificador**, nunca por associação JPA entre módulos (ADR-006); (2) foi acrescentada a entidade `Complemento` para modelar o "somente-anexação" de RN05; (3) foi acrescentado `RegistroAuditoria` para RF12.
 
@@ -260,7 +260,7 @@ Legenda: linha cheia com losango = composição dentro do mesmo agregado; linha 
 | `Usuario` | — | RNF07 (só guarda o hash) |
 | `RegistroAuditoria` | — | imutável; só INSERT |
 
-`Prontuario` é a identidade do histórico de um paciente (1:1 com `Paciente`). O campo `prontuarioId` vincula cada `Atendimento` ao histórico, sem composição entre as duas raízes. Para não carregar toda a história em memória, o repositório devolve os atendimentos **paginados** (`historico(pacienteId, page)`). `Atendimento` é raiz do próprio agregado. `SolicitacaoDeExame` também é um agregado independente: possui `atendimentoId`, nasce vinculada a um atendimento existente e pode atualizar somente seu status, sem modificar o registro clínico original.
+`Prontuario` é a identidade do histórico de um paciente (1:1 com `Paciente`). O campo `prontuarioId` vincula cada `Atendimento` ao histórico, sem composição entre as duas raízes. Para não carregar toda a história em memória, o repositório devolve os atendimentos **paginados** (`buscarPaginaPorProntuario(prontuarioId, pagina, tamanho)`). `Atendimento` é raiz do próprio agregado. `SolicitacaoDeExame` também é um agregado independente: possui `atendimentoId`, nasce vinculada a um atendimento existente e pode atualizar somente seu status, sem modificar o registro clínico original.
 
 ### 4.2 Onde cada regra de negócio é aplicada
 
@@ -285,12 +285,12 @@ Cada cenário segue o formato do guia (fonte, estímulo, artefato, ambiente, res
 
 | ID | Fonte | Estímulo | Artefato | Ambiente | Resposta | Medida | Tática / ADR |
 |---|---|---|---|---|---|---|---|
-| **RNF01** Segurança | Usuário autenticado sem perfil clínico (ex.: recepcionista) ou paciente tentando ver prontuário alheio | `GET /api/pacientes/{id}/prontuario` | Prontuário + Segurança | Operação normal | `AccessDeniedHandler` ou `@ControllerAdvice` captura a negativa, publica `AcessoNegado` e o listener síncrono grava o registro antes da resposta `403`; falha de persistência mantém o acesso negado e gera `AUDITORIA_FALHA` e alerta | 100% das tentativas indevidas bloqueadas; tentativas registradas em operação normal | RBAC, titularidade, evento síncrono — ADR-004, ADR-002 |
+| **RNF01** Segurança | Usuário autenticado sem perfil clínico (ex.: recepcionista) ou paciente tentando ver prontuário alheio | `GET /api/pacientes/{id}/prontuario` | Prontuário + Segurança | Operação normal | `AccessDeniedHandler` ou `@ControllerAdvice` captura a negativa, publica `AcessoNegado` e o listener síncrono grava o registro antes da resposta `403`; falha de persistência mantém o acesso negado e gera o log de erro `AUDITORIA_FALHA` | 100% das tentativas indevidas bloqueadas; tentativas registradas em operação normal | RBAC, titularidade, evento síncrono — ADR-004, ADR-002 |
 | **RNF02** Auditabilidade | Profissional | Abre o prontuário de um paciente | Prontuário + Auditoria | Operação normal | Publica `ProntuarioAcessado`; listener grava usuário, paciente, data/hora e ação | Disponível ao admin em ≤ 1 min (E1); *meta de projeto*: ≤ 5 s | Evento assíncrono, registro imutável — ADR-002 |
 | **RNF03** Desempenho | Recepcionista | Busca paciente pelo nome | `GET /api/pacientes?nome=` + índice | Uso normal, base de referência da premissa P2 | Lista paginada (20 itens) a partir de índice de nome normalizado | p95 < 2 s. *Meta de projeto*: abrir o histórico (primeira página) também com p95 < 2 s | Índice, paginação, auditoria fora do caminho crítico — ADR-002, ADR-006 |
-| **RNF04** Disponibilidade | Falha de processo ou de infraestrutura | A API cai durante o expediente | Contêiner da API | 12 h/dia de funcionamento | Reinício automático pelo Docker (`restart: unless-stopped`); `/actuator/health` indica quando voltou; auditoria pendente é drenada no desligamento ordenado; mecanismos detalhados na seção 2.4 | ≥ 99% por mês no período (≈ 3 h de indisponibilidade tolerada, supondo 26 dias × 12 h); implantações fora do expediente | Healthcheck, política de restart do Docker, backup diário com `pg_dump` — seção 2.4, ADR-001 |
+| **RNF04** Disponibilidade | Falha de processo ou de infraestrutura | A API cai durante o expediente | Contêiner da API | 12 h/dia de funcionamento | Reinício automático pelo Docker (`restart: unless-stopped`); `/actuator/health` indica quando voltou; auditoria pendente é drenada no desligamento ordenado; mecanismos detalhados na seção 2.4 | ≥ 99% por mês no período (≈ 3 h de indisponibilidade tolerada, supondo 26 dias × 12 h); implantações fora do expediente | Healthcheck, política de restart do Docker, backup diário com `pg_dump` (planejado, não automatizado) — seção 2.4, ADR-001 |
 | **RNF05** Modificabilidade | Desenvolvedor | Incluir o módulo Faturamento | Núcleo agenda/prontuário | Evolução futura | Novo módulo usa `AgendaApi` e eventos; nenhum código de `agenda` ou `prontuario` é alterado | ≤ 5 dias de equipe; **0** arquivos alterados em `agenda.domain` e `prontuario.domain` | Módulos, portas, eventos — ADR-001, ADR-003, ADR-006 |
-| **RNF06** Usabilidade | Recepcionista | Marca uma consulta simples (UC01) | Agenda (API); a SPA só existe no Projeto Final (P1) | Horário de pico, telefone e balcão ao mesmo tempo | Horários livres em uma chamada; marcação atômica; conflito devolve `409` imediato com mensagem | **No protótipo:** UC01 concluído em no máximo 4 chamadas à API (buscar paciente, listar profissionais, listar horários livres, `POST` da consulta), 5 se o paciente for novo, e nenhuma com novo login. **Meta da E1** (≤ 1 min e ≤ 5 cliques): adiada, só verificável com a SPA | Endpoint de horários livres, `POST` único, sem reautenticação por ação — ADR-005, ADR-004 |
+| **RNF06** Usabilidade | Recepcionista | Marca uma consulta simples (UC01) | Agenda (API); a SPA não foi implementada (P1) | Horário de pico, telefone e balcão ao mesmo tempo | Horários livres em uma chamada; marcação atômica; conflito devolve `409` imediato com mensagem | **No protótipo:** UC01 concluído em no máximo 4 chamadas à API (buscar paciente, listar profissionais, listar horários livres, `POST` da consulta), 5 se o paciente for novo, e nenhuma com novo login. **Meta da E1** (≤ 1 min e ≤ 5 cliques): adiada, só verificável com a SPA | Endpoint de horários livres, `POST` único, sem reautenticação por ação — ADR-005, ADR-004 |
 | **RNF07** Credenciais | Revisor de código ou quem tem acesso ao banco | Lê a tabela `usuario` e o código | Segurança | Qualquer | Só existe `senha_hash` (BCrypt com sal); senha nunca é gravada nem logada | 0 ocorrências de senha em texto puro no banco, código ou logs | `BCryptPasswordEncoder` — ADR-004 |
 
 ### 5.1 Pontos de tradeoff
@@ -300,14 +300,14 @@ Os pares de requisitos que se puxam em direções opostas e como a arquitetura o
 | Tradeoff | Quem perde o quê | Resolução |
 |---|---|---|
 | **RNF02 × RNF03** — auditar tudo × leitura rápida | Auditoria síncrona penaliza a leitura; assíncrona pode perder um registro se o processo morrer | Auditoria **híbrida**: leitura assíncrona, escrita e acesso negado síncronos, todos por evento (o módulo de negócio não conhece a Auditoria); risco residual declarado e com plano de evolução (outbox). A gravação síncrona na escrita acrescenta um `INSERT` à transação do atendimento; escrita é rara, então o custo é pequeno. ADR-002 |
-| **RNF01 × RNF06** — controle forte × recepção ágil | Perfis e confirmações em excesso travam o balcão; token longo amplia a janela de revogação | O perfil é resolvido no login e a autorização por requisição é em memória, sem confirmação por ação. No E3 o JWT expira em 8 h (um turno): a recepção evita relogins durante o turno, mas token emitido não é revogado antes do vencimento; o risco é aceito e refresh revogável fica para o Projeto Final. ADR-004 |
+| **RNF01 × RNF06** — controle forte × recepção ágil | Perfis e confirmações em excesso travam o balcão; token longo amplia a janela de revogação | O perfil é resolvido no login e a autorização por requisição é em memória, sem confirmação por ação. No E3 o JWT expira em 8 h (um turno): a recepção evita relogins durante o turno, mas token emitido não é revogado antes do vencimento; o risco é aceito, e o refresh revogável continuou fora no Projeto Final. ADR-004 |
 | **RNF05 × esforço** — modularidade × velocidade | Domínio puro com mapeadores dá mais classes | Aceito só nos agregados com regra; custo contido por mapeamento manual simples. ADR-003 |
 | **RNF04 × custo** — disponibilidade × simplicidade | Uma instância não tem failover | A meta de 99% em horário comercial é atingível com reinício rápido; réplicas custam mais do que o requisito exige. ADR-001 |
-| **RNF02 × RNF03 na escrita** — auditar alterações × gravar rápido | Cada atendimento, prescrição, exame ou complemento ganha um `INSERT` síncrono na mesma transação, e uma falha na auditoria desfaz a alteração clínica | Aceito: escrita é rara perto da leitura, e "nenhuma alteração sem rastro" vale mais que alguns milissegundos. O custo é medido no E3 (seção 5.2): *meta de projeto* de acréscimo p95 < 200 ms no `POST` do atendimento. ADR-002 |
+| **RNF02 × RNF03 na escrita** — auditar alterações × gravar rápido | Cada atendimento, prescrição, exame ou complemento ganha um `INSERT` síncrono na mesma transação, e uma falha na auditoria desfaz a alteração clínica | Aceito: escrita é rara perto da leitura, e "nenhuma alteração sem rastro" vale mais que alguns milissegundos. *Meta de projeto*: acréscimo p95 < 200 ms no `POST` do atendimento (ainda não medido). ADR-002 |
 
 ### 5.2 Como cada medida será obtida
 
-Todos os cenários da tabela acima têm fonte, estímulo, artefato, ambiente, resposta e medida. A tabela abaixo diz **como** cada medida é obtida no E3, para que nenhuma fique só como intenção. "Build" é a execução automática da suíte de testes (Maven) a cada push.
+Todos os cenários da tabela acima têm fonte, estímulo, artefato, ambiente, resposta e medida. A tabela abaixo registra **como** a equipe planejou, na E2, obter cada medida; o que de fato foi medido está em [`rastreabilidade.md`](rastreabilidade.md), na seção "Medições". "Build" é a execução da suíte de testes com o Maven (não há integração contínua configurada).
 
 | ID | Como medir (ferramenta e procedimento) | Massa de dados e ambiente | Quem mede |
 |---|---|---|---|
@@ -332,6 +332,6 @@ Todos os cenários da tabela acima têm fonte, estímulo, artefato, ambiente, re
 - **Sessão/JWT:** token de 8 horas e sem refresh/revogação imediata de um token já emitido, risco aceito no ADR-004.
 - **Operação:** single host e único contêiner PostgreSQL, sem alta disponibilidade; backup, TLS externo e supervisão de serviços `unhealthy` não configurados automaticamente pelo Compose.
 - **Consistência distribuída:** falta saga/outbox para eliminar a janela de inconsistência entre realização remota e commit do Prontuário (risco aceito no ADR-007).
-- **Medições de qualidade:** as evidências de RNF02 (auditabilidade), RNF03 (desempenho) e RNF04 (recuperação após queda) estão registradas em [`docs/rastreabilidade.md`](rastreabilidade.md) (seção "Medições"). Permanecem sem medição a base de 500 mil consultas da premissa P2 e o tempo de restauração do `pg_dump`. Os ensaios de recuperação não equivalem à comprovação de disponibilidade de 99% em produção.
+- **Medições de qualidade:** as evidências de RNF02 (auditabilidade), RNF03 (desempenho) e RNF04 (recuperação após queda) estão registradas em [`docs/rastreabilidade.md`](rastreabilidade.md) (seção "Medições"). Permanecem sem medição a base de 500 mil consultas da premissa P2, o tempo de restauração do `pg_dump` e o custo da auditoria na escrita. Os ensaios de recuperação não equivalem à comprovação de disponibilidade de 99% em produção.
 
 As referências históricas da E2 e E3 nas seções 4 e 5 registram decisões e metas originais; as seções 2, 3 e 6 descrevem a implantação do Projeto Final.

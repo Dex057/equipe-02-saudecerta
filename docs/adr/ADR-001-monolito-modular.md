@@ -4,7 +4,7 @@
 
 **Contexto.** A clínica tem cerca de 20 profissionais e a equipe tem 3 pessoas para um semestre. Os drivers que mais pesam aqui são entrega no prazo, RNF05 (crescer por módulos sem reescrita) e RNF04 (99% no expediente). O Projeto Final exige extrair pelo menos um serviço do monólito.
 
-**Decisão.** Um único artefato implantável (a API), dividido em módulos de negócio com fronteiras explícitas: `cadastro`, `agenda`, `prontuario`, `relatorios`, `seguranca`. Módulos só se falam por interfaces `*Api` ou por eventos. As regras são verificadas por testes ArchUnit. Em tiers, a implantação é de um servidor com dois contêineres Docker (API e PostgreSQL) sob Docker Compose, com reinício automático, backup diário e desligamento ordenado, como detalha a seção 2.4 de [`arquitetura.md`](../arquitetura.md#24-implantação-tiers-e-disponibilidade). É esse conjunto de mecanismos que sustenta a meta de 99% do RNF04.
+**Decisão.** Um único artefato implantável (a API), dividido em módulos de negócio com fronteiras explícitas: `cadastro`, `agenda`, `prontuario`, `relatorios`, `seguranca`. Módulos só se falam por interfaces `*Api` ou por eventos. As regras são verificadas por testes ArchUnit. Em tiers, a implantação é de um servidor com dois contêineres Docker (API e PostgreSQL) sob Docker Compose, com reinício automático, backup diário e desligamento ordenado, como detalha a seção 2.4 de [`arquitetura.md`](../arquitetura.md#24-implantação--docker-compose-e-limites-de-disponibilidade). É esse conjunto de mecanismos que sustenta a meta de 99% do RNF04.
 
 **Alternativas consideradas.**
 
@@ -31,6 +31,6 @@
 (−) Exige disciplina: sem ArchUnit, um `import` indevido desfaz a modularidade. **Mitigação:** testes de arquitetura rodando no build.
 **Quando reavaliar:** se um módulo precisar escalar sozinho ou ter ciclo de deploy próprio (candidatos: Prontuário, Agenda).
 
-**Nota do PF (14/12/2026).** A extração prevista aconteceu com a Agenda, que virou o `agenda-service` ([ADR-007](ADR-007-extracao-agenda.md)). O restante segue como monólito modular. A implantação passa a ter três contêineres (monólito, `agenda-service` e PostgreSQL), e a Agenda deixa de cair junto com o monólito, embora dependa dele para ler o Cadastro.
+**Nota do PF (14/12/2026).** A extração prevista aconteceu com a Agenda, que virou o `agenda-service` ([ADR-007](ADR-007-extracao-agenda.md)). O restante segue como monólito modular. A implantação passa a ter três contêineres (monólito, `agenda-service` e PostgreSQL), e a Agenda deixa de cair junto com o monólito, embora dependa dele para ler o Cadastro. O backup diário citado na decisão continua planejado: o Compose não o automatiza.
 
 **Rastreia:** RNF04, RNF05, E1 ([`visao.md`](../visao.md), seção 6).

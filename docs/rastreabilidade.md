@@ -11,7 +11,7 @@ Liga cada requisito à decisão que o sustenta, ao componente ou à tática que 
 | **RF05** Remarcar/cancelar | ADR-005, ADR-007 | `Consulta.remarcar()` / `cancelar()`; `horario_ocupado = NULL` libera o horário | Cancelar e marcar de novo o mesmo horário funciona |
 | **RF06** Impedir conflito | ADR-005, ADR-007 | `ValidadorDeConflito.validarConflito()` + `UNIQUE (profissional_id, horario_ocupado)` | Teste unitário com dois agendamentos no mesmo horário; teste com duas threads (um `201`, um `409`) |
 | **RF07** Registrar atendimento | ADR-003, ADR-002, ADR-007 | `RegistrarAtendimentoService`, `Atendimento` imutável; auditoria de escrita na mesma transação; porta da Agenda com adaptador REST e `/realizacao` chamada por último | Atendimento salvo; tentativa de alterar ou apagar não tem operação disponível (RN05); com a Agenda simulada fora do ar, `503` e nenhum atendimento gravado |
-| **RF08** Emitir prescrição | ADR-003 | `Prescricao` / `ItemDePrescricao` dentro do `Atendimento` | Prescrição sem atendimento é impossível (RN04); exige pelo menos um item |
+| **RF08** Emitir prescrição | ADR-003 | `Prescricao` / `ItemDePrescricao`, ligados ao `Atendimento` por `atendimentoId` | Prescrição sem atendimento é impossível (RN04); exige pelo menos um item |
 | **RF09** Solicitar exames | ADR-003, ADR-006 | `SolicitacaoDeExame`, agregado independente ligado ao `Atendimento` por `atendimentoId`; só o `status` pode mudar (`pro_solicitacao_exame`) | Exame sem atendimento é impossível (RN04); status inicial SOLICITADO; transições SOLICITADO → REALIZADO ou CANCELADO não alteram o atendimento; no PostgreSQL, o usuário da aplicação só consegue mudar a coluna `status` (`PrivilegiosPostgresTest`) |
 | **RF10** Consultar histórico | ADR-002 | `ConsultarHistoricoCompletoService` e `ConsultarHistoricoService`, paginado; porta `ProntuarioRepository` | Ordem cronológica; p95 inferior a 2 segundos na primeira página |
 | **RF11** Autenticar e aplicar perfis | ADR-004, ADR-007 | `SegurancaConfig`, `AuthController`, componente `seguranca-jwt` (mesmo token nos dois serviços), `@PreAuthorize` | Teste da matriz perfil × recurso (`arquitetura.md`, seção 3.3) |
@@ -22,16 +22,16 @@ Liga cada requisito à decisão que o sustenta, ao componente ou à tática que 
 | **RN01** CPF único entre pacientes ativos | ADR-003, ADR-006 | `Cpf`, `PacienteService` e índice único de CPF ativo | Dois pacientes ativos com o mesmo CPF são rejeitados; CPF de paciente inativo pode ser reutilizado conforme a regra |
 | **RN02** Impedir consultas simultâneas no mesmo horário | ADR-003, ADR-005 | `ValidadorDeConflito` e `UNIQUE (profissional_id, horario_ocupado)` | Dois agendamentos para o mesmo profissional e horário: um é aceito e o outro rejeitado |
 | **RN03** Impedir atendimento de consulta futura | ADR-003, ADR-007 | `Consulta.marcarRealizada(hoje)` com `Clock` injetado | Consulta futura não pode receber atendimento; teste com relógio fixo |
-| **RN04** Prescrição e exame vinculados a atendimento | ADR-003 | `Atendimento` cria `Prescricao` e `SolicitacaoDeExame`; vínculo obrigatório | Não é possível criar prescrição ou solicitação de exame avulsa |
+| **RN04** Prescrição e exame vinculados a atendimento | ADR-003 | `Prescricao` e `SolicitacaoDeExame` exigem `atendimentoId` (no domínio e por chave estrangeira) | Não é possível criar prescrição ou solicitação de exame avulsa |
 | **RN05** Prontuário somente-anexação | ADR-003, ADR-006 | `Atendimento` imutável, `ProntuarioRepository` sem operações de alteração ou exclusão | Não existe operação para apagar ou alterar atendimento; complementos são novos registros; no PostgreSQL, `UPDATE` e `DELETE` em `pro_atendimento` são recusados por falta de privilégio (`PrivilegiosPostgresTest`) |
 | **RN06** Restringir dados por titularidade e perfil | ADR-003, ADR-004 | `SegurancaConfig` (monólito), `AgendaController` (`agenda-service`) e a porta `AutorizacaoProntuario` (conteúdo clínico) | Paciente não acessa dados de outro paciente; recepção não acessa conteúdo clínico |
 | **RN07** Cancelar somente consulta AGENDADA | ADR-003, ADR-005 | `Consulta.cancelar()` valida o status | Cancelar consulta REALIZADA ou CANCELADA resulta em erro |
 | **RNF01** Segurança/Privacidade | ADR-004, ADR-002 | RBAC por rota, titularidade, `NegativaDeAcesso` publicando `AcessoNegado` síncrono | Teste: todo perfil sem permissão recebe `403` e gera registro de acesso negado; cobertura de 100% da matriz |
 | **RNF02** Auditabilidade | ADR-002 | Evento `ProntuarioAcessado` + listener assíncrono; trilha imutável | Registro visível ao administrador em até 1 minuto (meta de projeto: 5 segundos) |
 | **RNF03** Desempenho | ADR-002, ADR-006, ADR-007 | Índice de nome, paginação, auditoria fora do caminho crítico | Medição de p95 da busca com 50 mil pacientes sintéticos (premissa P2) |
-| **RNF04** Disponibilidade | ADR-001, ADR-007 | Monólito e `agenda-service` com `/actuator/health`, reinício automático, backup diário; `503` em vez de `500` quando o outro serviço cai | Derrubar o processo e medir o tempo de recuperação; fila de auditoria drenada no desligamento |
+| **RNF04** Disponibilidade | ADR-001, ADR-007 | Monólito e `agenda-service` com `/actuator/health`, reinício automático, backup diário (planejado, não automatizado); `503` em vez de `500` quando o outro serviço cai | Derrubar o processo e medir o tempo de recuperação; fila de auditoria drenada no desligamento |
 | **RNF05** Modificabilidade | ADR-001, ADR-003, ADR-006, ADR-007 | Módulos, portas `*Api`, eventos em `shared`, tabelas por módulo | Testes ArchUnit; exercício: módulo `faturamento` vazio sem alterar `agenda` ou `prontuario` |
-| **RNF06** Usabilidade | ADR-005, ADR-004 | `GET .../agenda` (horários livres), `POST /api/consultas` atômico, `409` imediato, sem reconfirmação | Passos 5 a 10 de [`api.http`](api.http) com o UC01: no máximo 4 chamadas à API (5 se o paciente for novo) e nenhuma com novo login; a meta da E1 (≤ 1 min e ≤ 5 cliques) fica para a SPA |
+| **RNF06** Usabilidade | ADR-005, ADR-004 | `GET .../agenda` (horários livres), `POST /api/consultas` atômico, `409` imediato, sem reconfirmação | UC01 (passos 5, 9 e 10 de [`api.http`](api.http), mais `GET /api/profissionais`): no máximo 4 chamadas à API (5 se o paciente for novo) e nenhuma com novo login; a meta da E1 (≤ 1 min e ≤ 5 cliques) fica para a SPA |
 | **RNF07** Segurança de credenciais | ADR-004 | `BCryptPasswordEncoder`; `Usuario.senhaHash` | Teste: valor gravado começa com `$2`; revisão de código sem senha em texto puro |
 
 ## Cobertura inversa (ADR → requisitos)
@@ -72,7 +72,7 @@ Testes em `src/test` (monólito), `servicos/agenda/src/test` (Agenda) e `compone
 | RN06, RNF01 | Implementado, inclusive o bloqueio do conteúdo clínico por perfil e titularidade; as negativas em chamadas diretas ao `agenda-service` não entram na trilha (ADR-007, Nota do PF) | `SegurancaTest`, `AutorizacaoProntuarioPorTokenTest`, `ProntuarioSegurancaRestTest`, `NegativaDeAcessoTest`, `AgendaRestAdapterTest`, `AgendaApiRestTest`; demo 20 |
 | RNF03, RNF04 | Medidos | Tabela abaixo |
 | RNF05 | Comprovado pela extração da Agenda | `ArquiteturaTest`, `TabelasPorModuloTest` (nos dois projetos) |
-| RNF06 | Atendido no protótipo: UC01 em 4 chamadas, um login por turno | Demo 5, 6, 9 e 10 |
+| RNF06 | Atendido no protótipo: UC01 em 4 chamadas, um login por turno | Demo 5, 9 e 10 (a listagem de profissionais não está no roteiro) |
 
 ### Medições (15/12/2026)
 

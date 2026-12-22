@@ -58,4 +58,6 @@ A pontuação de segurança de A reconhece a janela maior de exposição, não a
 - **Usuários (RF15):** criar, listar e desativar. Não há edição (`PUT /api/usuarios/{id}`): perfil e vínculo são fixos, e uma troca vira usuário novo, o que mantém a trilha de auditoria legível. No PostgreSQL, a aplicação só pode mudar a coluna `ativo` de `seg_usuario`. O último administrador ativo não pode ser desativado (`422`): sem ele, ninguém criaria nem reativaria usuários.
 - **Refresh token:** continua fora. Sem SPA, o ganho seria pequeno, e o custo (armazenar, rotacionar e revogar refresh) é o mesmo da análise acima. Desativar um usuário bloqueia novos logins, mas o token já emitido vale até vencer (no máximo 8 h). O risco segue aceito.
 
+- **Registro da negativa:** grava usuário, rota e motivo (campo `detalhe`), mas não o id do paciente-alvo, que o item 4 da decisão previa. Também não há alerta automático: uma falha na gravação só aparece no log de erro `AUDITORIA_FALHA`.
+
 **Rastreia:** RF11, RF14, RF15, RN06, RNF01, RNF06, RNF07.
