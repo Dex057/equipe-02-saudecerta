@@ -26,10 +26,10 @@ A arquitetura utiliza um monólito modular com PostgreSQL em produção e H2 em 
    A técnica funciona em PostgreSQL e H2, seguindo o mesmo princípio da coluna `horario_ocupado` definida no ADR-005.
 
    Duas verificações complementares garantem a regra:
-   - `CadastroService` consulta o repositório e identifica previamente um CPF ativo já cadastrado.
+   - `PacienteService` consulta o repositório e identifica previamente um CPF ativo já cadastrado.
    - A restrição do banco impede duplicidade mesmo quando duas requisições concorrentes tentam cadastrar o mesmo CPF.
 
-   O adaptador de persistência traduz a violação da restrição em `CpfDuplicadoException`, exceção de domínio que o `TratadorDeErros` converte em `409 Conflict`.
+   O adaptador de persistência traduz a violação da restrição em `CpfDuplicadoException`, exceção de domínio que o `GlobalExceptionHandler` converte em `409 Conflict`.
 
    A reativação de um paciente inativo também tenta ocupar novamente o valor de `cpf_ativo`, podendo resultar em `409` caso já exista outro cadastro ativo com o mesmo CPF.
 

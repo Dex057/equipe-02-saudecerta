@@ -214,7 +214,7 @@ A listagem abaixo diferencia rotas **implementadas** das funcionalidades futuras
 | API :8080 | GET / PUT | `/api/pacientes/{id}` | GET: equipe ou PACIENTE próprio; PUT: RECEPCAO/ADMIN |
 | API :8080 | GET | `/api/profissionais/{id}` | Leitura de profissional por ID, usada pela Agenda (PR #48) |
 | API :8080 | GET / POST / PUT | `/api/profissionais` e `/api/profissionais/{id}` | Listar, cadastrar e atualizar profissional conforme RBAC |
-| API :8080 | GET / POST / PUT | `/api/especialidades` e `/api/especialidades/{id}` | Listar, cadastrar e atualizar especialidade conforme RBAC |
+| API :8080 | GET / POST / PUT | `/api/especialidades` (GET, POST) e `/api/especialidades/{id}` (PUT) | Listar, cadastrar e atualizar especialidade conforme RBAC |
 | API :8080 | POST | `/api/consultas/{id}/atendimento` | PROFISSIONAL titular da consulta; registro clínico com chamada remota à Agenda |
 | API :8080 | POST | `/api/atendimentos/{id}/complementos` | PROFISSIONAL responsável pela consulta |
 | API :8080 | PATCH | `/api/exames/{id}/status` | PROFISSIONAL; apenas status do exame |
@@ -238,7 +238,7 @@ A listagem abaixo diferencia rotas **implementadas** das funcionalidades futuras
 
 ## 4. Modelo de domínio
 
-> **Nota:** esta seção conserva o modelo conceitual da E2/E3; a divisão física dos processos e bancos no PF é a descrita nas seções 2 e 3.
+> **Nota:** esta seção conserva o modelo conceitual da E2/E3; a divisão física dos processos e bancos no PF é a descrita nas seções 2 e 3. `Disponibilidade` faz parte do modelo, mas não foi implementada: o `agenda-service` usa uma grade fixa (ADR-005).
 
 O modelo parte do guia (seção 10) e foi refinado em três pontos: (1) os módulos se referenciam **só por identificador**, nunca por associação JPA entre módulos (ADR-006); (2) foi acrescentada a entidade `Complemento` para modelar o "somente-anexação" de RN05; (3) foi acrescentado `RegistroAuditoria` para RF12.
 
@@ -246,7 +246,7 @@ O modelo parte do guia (seção 10) e foi refinado em três pontos: (1) os módu
 
 *Fonte editável: [modelo-dominio.drawio](modelo-dominio.drawio).*
 
-Legenda: linha cheia com losango = composição dentro do mesmo agregado; linha tracejada = referência por identificador entre agregados/módulos. Enumerações: `StatusConsulta {AGENDADA, REALIZADA, CANCELADA}`, `StatusExame {SOLICITADO, REALIZADO, CANCELADO}`, `Perfil {RECEPCAO, PROFISSIONAL, PACIENTE, ADMIN}`, `AcaoAuditoria {LEITURA, CRIACAO, COMPLEMENTO, ACESSO_NEGADO}`. `Cpf` é um objeto de valor que valida o dígito verificador.
+Legenda: linha cheia com losango = composição dentro do mesmo agregado; linha tracejada = referência por identificador entre agregados/módulos. Enumerações: `StatusConsulta {AGENDADA, REALIZADA, CANCELADA}`, `StatusExame {SOLICITADO, REALIZADO, CANCELADO}`, `Perfil {RECEPCAO, PROFISSIONAL, PACIENTE, ADMIN}`, `TipoAuditoria {LEITURA, ESCRITA, ACESSO_NEGADO}`. `Cpf` é um objeto de valor que valida o dígito verificador.
 
 ### 4.1 Agregados
 
@@ -266,7 +266,7 @@ Legenda: linha cheia com losango = composição dentro do mesmo agregado; linha 
 
 | Regra | Onde é imposta | Como é testada |
 |---|---|---|
-| RN01 | `Cpf` + `CadastroService` consulta o repositório; coluna derivada `cpf_ativo` com `UNIQUE` (ADR-006) | cadastrar o mesmo CPF duas vezes → erro |
+| RN01 | `Cpf` + `PacienteService` consulta o repositório; coluna derivada `cpf_ativo` com `UNIQUE` (ADR-006) | cadastrar o mesmo CPF duas vezes → erro |
 | RN02 | `ValidadorDeDisponibilidade` + `ValidadorDeConflito` (domínio) e restrição `UNIQUE (profissional_id, horario_ocupado)` (ADR-005) | **testes obrigatórios do E3:** slot fora da disponibilidade/grade não grava; dois POSTs concorrentes no mesmo slot resultam em uma criação e um `409`; PATCH de remarcação concorrente não perde o slot anterior |
 | RN03 | `Consulta.marcarRealizada(hoje)` recebe a data do `Clock` injetado | consulta futura → erro 422; `Clock` fixo no teste |
 | RN04 | `Prescricao` nasce vinculada a `Atendimento`; `SolicitacaoDeExame` é criada por caso de uso que valida `atendimentoId` existente, com FK interna `NOT NULL` | rejeitar prescrição ou solicitação sem atendimento |
