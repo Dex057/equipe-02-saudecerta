@@ -6,9 +6,9 @@
 
 **Decisão.**
 
-- **Leitura:** o `ConsultarHistoricoService` publica o evento `ProntuarioAcessado`; o `AuditoriaListener` (`@Async`, fila limitada com política *caller-runs*, para nunca descartar evento por estouro de fila) grava o `RegistroAuditoria`. Falha na gravação: 3 tentativas e, se persistir, registro em log estruturado `AUDITORIA_FALHA` com alerta. No desligamento, a fila é drenada (*graceful shutdown*).
+- **Leitura:** o `ConsultarHistoricoService` publica o evento `ProntuarioAcessado`; o `AuditoriaListener` (`@Async`, fila limitada com política *caller-runs*, para nunca descartar evento por estouro de fila) grava o `RegistroAuditoria`. Falha na gravação: 3 tentativas e, se persistir, registro no log de erro `AUDITORIA_FALHA`. No desligamento, a fila é drenada (*graceful shutdown*).
 - **Escrita:** o `RegistrarAtendimentoService` e o `ComplementarAtendimentoService` publicam o evento `AtendimentoRegistrado` (atendimento, prescrição, exame ou complemento). A mudança de status de uma solicitação de exame (RF09) publica `StatusExameAlterado`, com o mesmo tratamento (ADR-003). O `AuditoriaListener` o consome com `@EventListener` **sem** `@Async`, ou seja, na mesma thread e na **mesma transação** de quem publicou. Se a gravação do `RegistroAuditoria` falhar, a exceção desfaz também a alteração clínica: não existe alteração sem rastro.
-- **Acesso negado:** a Segurança publica `AcessoNegado` ao capturar a negativa, e o mesmo listener a grava de forma síncrona, antes de a resposta `403` sair. Como não há alteração a desfazer, se a gravação falhar o acesso continua negado e a falha vai para o log `AUDITORIA_FALHA` com alerta.
+- **Acesso negado:** a Segurança publica `AcessoNegado` ao capturar a negativa, e o mesmo listener a grava de forma síncrona, antes de a resposta `403` sair. Como não há alteração a desfazer, se a gravação falhar o acesso continua negado e a falha vai para o log de erro `AUDITORIA_FALHA`.
 - **Regra de dependência:** nenhum módulo de negócio chama o `AuditoriaService` nem conhece o módulo Auditoria. Os três caminhos passam por eventos em `shared.eventos`, e só o `AuditoriaListener` os consome.
 - **Política de falha:** a leitura segue (*fail-open*) mesmo se a auditoria falhar. Bloquear um profissional que precisa do histórico durante um atendimento é pior do que registrar com atraso; o risco é aceito e monitorado.
 
@@ -34,7 +34,7 @@ Ao tirar a chamada direta ao `AuditoriaService` da escrita (tudo passa por event
 (+) Leitura não espera a gravação da auditoria; Auditoria não é conhecida pelos módulos de negócio (só pelos eventos em `shared`).
 (+) Escritas e tentativas negadas têm garantia forte.
 (−) Como a gravação da escrita é síncrona e na mesma transação, a extração do Prontuário no PF obrigará a trocar esse caminho por chamada remota ou por D (outbox). O desacoplamento em código evita reescrever o módulo, mas não elimina essa troca.
-(−) **Risco residual:** um evento de leitura em memória pode se perder se o processo for morto sem desligamento ordenado (janela de segundos). Mitigação: log estruturado de acesso HTTP (usuário + rota) como evidência redundante e independente.
+(−) **Risco residual:** um evento de leitura em memória pode se perder se o processo for morto sem desligamento ordenado (janela de segundos). Mitigação: desligamento ordenado, que drena a fila. Um log de acesso HTTP (usuário + rota), como evidência independente, não foi implementado.
 (−) Duas rotas de gravação para manter e testar.
 **Quando reavaliar (gatilho para migrar para D):** exigência regulatória de zero perda de registro de leitura, ou extração do Prontuário como serviço.
 
